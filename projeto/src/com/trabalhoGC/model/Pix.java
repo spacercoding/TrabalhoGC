@@ -1,3 +1,5 @@
+import java.util.Random;
+
 public class Pix {
 
     float valor;
@@ -51,6 +53,28 @@ public class Pix {
     }
 
     //public String get() {return ;}
+
+    public void gerarChaveAleatoria() {
+        Random gerador = new Random();
+        String chaveGerada = "";
+        int numGerado;
+
+        while (true) {
+            numGerado = gerador.nextInt(33, 126);
+
+            if (numGerado == 34 || numGerado == 94 || numGerado == 96){
+                continue;
+            }
+
+            chaveGerada += Integer.toString(numGerado);
+
+            if (chaveGerada.length() == 16) {
+                break;
+            }
+        }
+
+        setChave(chaveGerada);
+    }
 
     @Override
     public String toString() {

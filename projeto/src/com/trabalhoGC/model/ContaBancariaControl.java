@@ -1,0 +1,29 @@
+import java.util.UUID;
+
+public class ContaBancariaControl {
+    private final ContaBancariaRepository contaRepository;
+    private final UsuarioRepository usuarioRepository;
+
+    public ContaBancariaControl(ContaBancariaRepository contaRepository, UsuarioRepository usuarioRepository) {
+        this.contaRepository = contaRepository;
+        this.usuarioRepository = usuarioRepository;
+    }
+
+    public ContaBancaria criarContaBancaria(UUID usuarioId, String agencia, String numero) {
+        if (agencia == null || agencia.isBlank() || numero == null || numero.isBlank()) {
+            throw new IllegalArgumentException("Agência e número são obrigatórios.");
+        }
+
+        Usuario usuario = usuarioRepository.buscarPorId(usuarioId);
+        if (usuario == null) {
+            throw new IllegalArgumentException("Usuário não encontrado. Não é possível criar a conta.");
+        }
+
+        ContaBancaria novaConta = new ContaBancaria(usuarioId, agencia, numero);
+        return contaRepository.salvar(novaConta);
+    }
+
+    public ContaBancaria atualizarDadosConta(UUID contaId, Object dados) {
+        throw new UnsupportedOperationException("Método ainda não implementado.");
+    }
+}

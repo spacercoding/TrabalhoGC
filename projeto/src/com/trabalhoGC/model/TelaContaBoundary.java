@@ -1,0 +1,36 @@
+import java.util.Scanner;
+import java.util.UUID;
+
+public class TelaContaBoundary {
+    private final ContaBancariaControl contaControl;
+    private final Scanner scanner;
+
+    public TelaContaBoundary(ContaBancariaControl contaControl) {
+        this.contaControl = contaControl;
+        this.scanner = new Scanner(System.in);
+    }
+
+    public void exibirFormularioConta() {
+        System.out.println("\n=== CADASTRO DE CONTA BANCÁRIA ===");
+        try {
+            System.out.print("Informe o ID do Usuário (UUID): ");
+            UUID usuarioId = UUID.fromString(scanner.nextLine());
+
+            System.out.print("Informe a Agência: ");
+            String agencia = scanner.nextLine();
+
+            System.out.print("Informe o Número da Conta: ");
+            String numero = scanner.nextLine();
+
+            ContaBancaria contaCriada = contaControl.criarContaBancaria(usuarioId, agencia, numero);
+            System.out.println("Conta criada com sucesso!");
+            System.out.println("ID da Conta: " + contaCriada.getId());
+            System.out.println("Agência: " + contaCriada.getAgencia() + " | Número: " + contaCriada.getNumero());
+
+        } catch (IllegalArgumentException e) {
+            System.out.println("Erro ao criar conta: " + e.getMessage());
+        }
+    }
+
+
+}

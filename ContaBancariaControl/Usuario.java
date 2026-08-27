@@ -41,6 +41,10 @@ public class Usuario {
         return this.telefone;
     }
 
+    public void setId(UUID id) {
+        this.id = id;
+    }
+
     public void setNome(String nome) {
         this.nome = nome;
     }

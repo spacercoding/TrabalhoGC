@@ -7,9 +7,8 @@ public class ContaBancariaRepositoryImplementation implements ContaBancariaRepos
 
     @Override
     public ContaBancaria salvar(ContaBancaria conta) {
-        buscarPorId(conta.getId());
-
         repositorioDeContas.put(conta.getId(), conta);
+        return conta;
     }
 
     @Override

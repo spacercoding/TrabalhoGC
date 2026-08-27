@@ -4,7 +4,7 @@ public class ContaBancariaControl {
     private final ContaBancariaRepository contaRepository;
     private final UsuarioRepository usuarioRepository;
 
-    ContaBancariaControl(ContaBancariaRepository contaRepository, UsuarioRepository usuarioRepository) {
+    public ContaBancariaControl(ContaBancariaRepository contaRepository, UsuarioRepository usuarioRepository) {
         this.contaRepository = contaRepository;
         this.usuarioRepository = usuarioRepository;
     }
@@ -18,8 +18,8 @@ public class ContaBancariaControl {
 
         conta.setAgencia(agencia);
         conta.setNumero(numero);
-        conta.setId(UUID.randomUUID());
 
         contaRepository.salvar(conta);
+        return conta;
     }
 }

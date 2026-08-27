@@ -7,9 +7,8 @@ public class UsuarioRepositoryImplementation implements UsuarioRepository {
 
     @Override
     public Usuario salvar(Usuario usuario) {
-        buscarPorId(usuario.getId());
-
         repositorioDeUsuarios.put(usuario.getId(), usuario);
+        return usuario;
     }
 
     @Override

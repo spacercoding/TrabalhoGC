@@ -1,0 +1,3 @@
+Esse documento descreve, em baixo nível, como funciona o algorítimo de geração de chave pix aleatória implementada no código do pix.
+
+Resumidamente, um número aleatório é gerado, passa por uma verificação com base na tabela ASCII para verificar se seu representante caractére é algum tipo de caractére especial (whitespace, comando, aspas duplas ou acento), e, então, ele é integrado na chave aleatória. Esse processo se repete até a chave ter 16 caracteres.

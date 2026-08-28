@@ -43,5 +43,21 @@ public class ControleUsuario {
         }
         throw new IllegalArgumentException("Usuário não encontrado");
     }
+    public Usuario atualizarUsuario(UUID id, String nome, String email, String telefone) {
+        for (Usuario usuario : usuariosCadastrados) {
+            if (usuario.getId().equals(id)) {
+                if (nome == null || nome.trim().isEmpty()) {
+                    throw new IllegalArgumentException("O nome não pode ser vazio.");
+                }
+                usuario.setNome(nome);
+                usuario.setEmail(email);
+                usuario.setTelefone(telefone);
+
+                System.out.println("Dados do usuário atualizados com sucesso!");
+                return usuario;
+            }
+        }
+        throw new IllegalArgumentException("Usuário não encontrado para o ID informado.");
+    }
 }
 

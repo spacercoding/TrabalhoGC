@@ -76,6 +76,29 @@ public class Pix {
         setChave(chaveGerada);
     }
 
+    public void transferirValor(ContaBancaria contaOrigem, ContaBancaria contaDestino, float quantidade) {
+        if (this.chave == null || this.chave.isBlank()) {
+            throw new IllegalArgumentException("Chave Pix não pode ser nula ou vazia.");
+        }
+        if (contaOrigem == null) {
+            throw new IllegalArgumentException("Conta de origem não pode ser nula.");
+        }
+        if (contaDestino == null) {
+            throw new IllegalArgumentException("Conta de destino não pode ser nula.");
+        }
+        if (quantidade <= 0) {
+            throw new IllegalArgumentException("Quantidade a ser transferida deve ser maior que zero.");
+        }
+        if (contaOrigem.getSaldo() < quantidade) {
+            throw new IllegalArgumentException("Saldo insuficiente na conta de origem.");
+        }
+        contaOrigem.debitar((double)quantidade);
+        contaDestino.creditar((double)quantidade);
+        this.valor = quantidade;
+        this.remetente = contaOrigem.getNumero();
+        this.destinatario = contaDestino.getNumero();
+    }
+
     @Override
     public String toString() {
         String output;

@@ -2,11 +2,11 @@ import java.util.Random;
 
 public class Pix {
 
-    float valor;
-    String chave;
-    String tipo;
-    String remetente;
-    String destinatario;
+    private float valor;
+    private String chave;
+    private String tipo;
+    private String remetente;
+    private String destinatario;
 
     public Pix(float valor, String chave, String tipo, String remetente, String destinatario) {
 
@@ -74,6 +74,21 @@ public class Pix {
         }
 
         setChave(chaveGerada);
+    }
+
+    public void receberValor(ContaBancaria contaDestino, float quantidade) {
+        if (this.chave == null || this.chave.isBlank()) {
+            throw new IllegalStateException("Chave não pode ser nula ou vazia.");
+        }
+        if (contaDestino == null) {
+            throw new IllegalArgumentException("Conta de destino não pode ser nula.");
+        }
+        if (quantidade <= 0) {
+            throw new IllegalArgumentException("Valor deve ser maior que zero.");
+        }
+        contaDestino.creditar((double)quantidade);
+        this.valor = quantidade;
+        this.destinatario = contaDestino.getNumero();
     }
 
     @Override

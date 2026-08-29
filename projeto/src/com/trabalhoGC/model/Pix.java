@@ -18,6 +18,8 @@ public class Pix {
 
     }
 
+ //getters e setters
+
     public void setValor(float valor) {
         this.valor = valor;
     }
@@ -112,6 +114,15 @@ public class Pix {
         contaDestino.creditar((double)quantidade);
         this.valor = quantidade;
         this.destinatario = contaDestino.getNumero();
+    }
+
+    public boolean validarChave(String chaveASerValidada) {
+
+        if (chaveASerValidada.equals(getChave())) {
+            return true;
+        }
+        
+        return false;
     }
 
     @Override

@@ -32,5 +32,22 @@ public class TelaContaBoundary {
         }
     }
 
+        public void solicitarRemocaoConta() {
+        System.out.println("\n=== REMOÇÃO DE CONTA BANCÁRIA ===");
+        try {
+            System.out.print("Informe o ID da Conta a ser removida: ");
+            UUID contaId = UUID.fromString(scanner.nextLine());
+
+            boolean removido = contaControl.removerContaBancaria(contaId);
+            if (removido) {
+                System.out.println("Conta removida com sucesso!");
+            } else {
+                System.out.println("Conta não encontrada.");
+            }
+        } catch (Exception e) {
+            System.out.println("Erro ao remover conta: " + e.getMessage());
+        }
+    }
+
 
 }

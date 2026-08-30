@@ -3,21 +3,28 @@ import java.util.Map;
 import java.util.UUID;
 
 public class ContaBancariaRepositoryInMemory implements ContaBancariaRepository {
-    private final Map<UUID, ContaBancaria> bancoEmMemoria = new HashMap<>();
+    private Map<UUID, ContaBancaria> repositorioDeContas = new HashMap<>();
 
     @Override
     public ContaBancaria salvar(ContaBancaria conta) {
-        bancoEmMemoria.put(conta.getId(), conta);
+        repositorioDeContas.put(conta.getId(), conta);
         return conta;
     }
 
     @Override
     public ContaBancaria buscarPorId(UUID id) {
-        return bancoEmMemoria.get(id);
-    }
+        ContaBancaria conta = repositorioDeContas.get(id);
+        if (conta == null) {
+            // Tratamento de erro
+        }
 
+        return conta;
+    }
+    
     @Override
     public void deletar(UUID id) {
-        bancoEmMemoria.remove(id);
+        buscarPorId(id);
+
+        repositorioDeContas.remove(id);
     }
 }

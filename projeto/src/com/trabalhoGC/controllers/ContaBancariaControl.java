@@ -38,7 +38,17 @@ public class ContaBancariaControl {
         return true;
     }
 
-    public ContaBancaria atualizarDadosConta(UUID contaId, Object dados) {
-        throw new UnsupportedOperationException("Método ainda não implementado.");
+    public ContaBancaria atualizarDadosConta(UUID contaId, String numero, String agencia) {
+        if (numero == null || numero.isBlank() || agencia == null || agencia.isBlank()) {
+            // Tratamento de erro
+        }
+
+        ContaBancaria conta = contaRepository.buscarPorId(contaId);
+
+        conta.setAgencia(agencia);
+        conta.setNumero(numero);
+
+        contaRepository.salvar(conta);
+        return conta;
     }
 }

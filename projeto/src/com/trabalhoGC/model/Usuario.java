@@ -1,3 +1,5 @@
+package ControleUsuario;
+
 import java.util.UUID;
 
 public class Usuario {
@@ -15,23 +17,37 @@ public class Usuario {
         this.telefone = telefone;
     }
 
-    public UUID getId() {
+    public UUID getId(){
         return id;
     }
 
-    public String getNome() {
+    public String getNome(){
         return nome;
     }
-
-    public String getDocumento() {
+    public String getDocumento(){
         return documento;
     }
-
-    public String getEmail() {
+    public String getEmail(){
         return email;
     }
-
-    public String getTelefone() {
+    public String getTelefone(){
         return telefone;
     }
+    public void setNome(String nome){
+        this.nome = nome;
+    }
+    public void setDocumento(String documento) {
+        this.documento = documento;
+    }
+    public void setEmail(String email){
+        this.email = email;
+    }
+    public void setTelefone(String telefone){
+        this.telefone = telefone;
+    }
+
+    public String toString(){
+        return "id: " + id + "| " + "Nome: " + nome + "| " + "Documento: " + documento + "| " + "Email: " + email + "| " + "Telefone: " + telefone;
+    }
+    
 }

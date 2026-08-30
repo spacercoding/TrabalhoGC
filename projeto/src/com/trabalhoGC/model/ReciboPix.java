@@ -1,14 +1,15 @@
+package com.trabalhoGC.model;
 
 public class ReciboPix {
 
-    private float valor;
+    private double valor;
     private String chave;
     private String tipo;
     private String remetente;
     private String destinatario;
     //data e hora?
 
-    public ReciboPix(float valor, String chave, String tipo, String remetente, String destinatario) {
+    public ReciboPix(double valor, String chave, String tipo, String remetente, String destinatario) {
 
         this.valor = valor;
         this.chave = chave;
@@ -20,7 +21,7 @@ public class ReciboPix {
 
  //getters e setters
 
-    public void setValor(float valor) {
+    public void setValor(double valor) {
         this.valor = valor;
     }
     public void setChave(String nome) {
@@ -38,7 +39,7 @@ public class ReciboPix {
 
     //public void set() {this. = ;}
 
-    public float getValor() {
+    public double getValor() {
         return valor;
     }
     public String getChave() {

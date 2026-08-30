@@ -1,6 +1,18 @@
+package com.trabalhoGC.controllers;
+
+import java.util.Random;
+import com.trabalhoGC.model.ContaBancaria;
+import com.trabalhoGC.model.ReciboPix;
+import com.trabalhoGC.reps.ContaBancariaRepository;
+
 public class PixControl {
 
-    public PixControl(){}
+    private ReciboPix recibo;
+
+    public PixControl(){
+        this.recibo = new ReciboPix(0, null, null, null, null);
+
+    }
 
     public void gerarChaveAleatoria() {
         Random gerador = new Random();
@@ -16,16 +28,16 @@ public class PixControl {
 
             chaveGerada += Integer.toString(numGerado);
 
-            if (chaveGerada.length() == 16) {
+            if (chaveGerada.length() == 32) {
                 break;
             }
         }
 
-        setChave(chaveGerada);
+        this.recibo.setChave(chaveGerada);
     }
 
     public void transferirValor(ContaBancaria contaOrigem, ContaBancaria contaDestino, double quantidade) {
-        if (this.chave == null || this.chave.isBlank()) {
+        if (this.recibo.getChave() == null || this.recibo.getChave().isBlank()) {
             throw new IllegalArgumentException("Chave Pix não pode ser nula ou vazia.");
         }
         if (contaOrigem == null) {
@@ -42,13 +54,13 @@ public class PixControl {
         }
         contaOrigem.debitar(quantidade);
         receberValor(contaDestino, quantidade);
-        this.valor = quantidade;
-        this.remetente = contaOrigem.getNumero();
-        this.destinatario = contaDestino.getNumero();
+        this.recibo.setValor(quantidade);
+        this.recibo.setRemetente(contaOrigem.getNumero());
+        this.recibo.setDestinatario(contaDestino.getNumero());
     }
 
     private void receberValor(ContaBancaria contaDestino, double quantidade) {
-        if (this.chave == null || this.chave.isBlank()) {
+        if (this.recibo.getChave() == null || this.recibo.getChave().isBlank()) {
             throw new IllegalStateException("Chave não pode ser nula ou vazia.");
         }
         if (contaDestino == null) {
@@ -58,13 +70,13 @@ public class PixControl {
             throw new IllegalArgumentException("Valor deve ser maior que zero.");
         }
         contaDestino.creditar(quantidade);
-        this.valor = quantidade;
-        this.destinatario = contaDestino.getNumero();
+        this.recibo.setValor(quantidade);
+        this.recibo.setDestinatario(contaDestino.getNumero());
     }
 
     public boolean validarChave(String chaveASerValidada) {
 
-        if (chaveASerValidada.equals(getChave())) {
+        if (chaveASerValidada.equals(this.recibo.getChave())) {
             return true;
         }
         

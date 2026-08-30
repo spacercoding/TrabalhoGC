@@ -1,3 +1,6 @@
+package com.trabalhogc.reps;
+
+import com.trabalhogc.model.ContaBancaria;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;

@@ -1,3 +1,7 @@
+package com.trabalhogc.boundaries;
+
+import com.trabalhogc.model.ContaBancaria;
+import com.trabalhogc.controllers.ContaBancariaControl;
 import java.util.Scanner;
 import java.util.UUID;
 

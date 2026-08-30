@@ -1,4 +1,4 @@
-package ControleUsuario;
+package com.trabalhogc.model;
 
 import java.util.UUID;
 

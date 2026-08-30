@@ -1,3 +1,9 @@
+package com.trabalhogc.controllers;
+
+import com.trabalhogc.reps.ContaBancariaRepository;
+import com.trabalhogc.reps.UsuarioRepository;
+import com.trabalhogc.model.ContaBancaria;
+import com.trabalhogc.model.Usuario;
 import java.util.UUID;
 
 public class ContaBancariaControl {

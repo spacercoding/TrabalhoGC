@@ -1,9 +1,8 @@
-package com.trabalhoGC.controllers;
+package com.trabalhogc.controllers;
 
-import java.util.Random;
 import com.trabalhoGC.model.ContaBancaria;
 import com.trabalhoGC.model.ReciboPix;
-import com.trabalhoGC.reps.ContaBancariaRepository;
+import java.util.Random;
 
 public class PixControl {
 
@@ -81,6 +80,11 @@ public class PixControl {
         }
         
         return false;
+    }
+
+    @Override
+    public String toString() {
+        return recibo.toString();
     }
     
 }

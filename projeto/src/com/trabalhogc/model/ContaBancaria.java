@@ -1,4 +1,4 @@
-package com.trabalhoGC.model;
+package com.trabalhogc.model;
 
 import java.util.UUID;
 

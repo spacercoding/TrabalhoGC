@@ -1,3 +1,6 @@
+package com.trabalhogc.reps;
+
+import com.trabalhogc.model.ContaBancaria;
 import java.util.UUID;
 
 public interface ContaBancariaRepository {

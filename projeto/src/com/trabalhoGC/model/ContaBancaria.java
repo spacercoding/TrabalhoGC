@@ -1,5 +1,6 @@
 import java.util.UUID;
 
+
 public class ContaBancaria {
     private UUID id;
     private String numero;
@@ -7,47 +8,70 @@ public class ContaBancaria {
     private Double saldo;
     private UUID usuarioId;
 
+
     public ContaBancaria(UUID usuarioId, String agencia, String numero) {
-        this.id = UUID.randomUUID(); 
+        this.id = UUID.randomUUID();
         this.usuarioId = usuarioId;
         this.agencia = agencia;
         this.numero = numero;
         this.saldo = 0.0;
     }
 
-    public UUID getId() {
-        return id;
-    }
-
-    public String getNumero() {
-        return numero;
-    }
-
-    public String getAgencia() {
-        return agencia;
-    }
-
-    public Double getSaldo() {
-        return saldo;
-    }
-
-    public UUID getUsuarioId() {
-        return usuarioId;
-    }
-
     public void creditar(Double valor) {
         if (valor != null && valor > 0) {
-            this.saldo += valor;
+            Double novoSaldo = getSaldo() + valor;
+            setSaldo(novoSaldo);
         } else {
-            throw new IllegalArgumentException("O valor para crédito deve ser maior que zero.");
+            // Tratamento de erro
         }
     }
 
     public void debitar(Double valor) {
-        if (valor != null && valor > 0 && this.saldo >= valor) {
-            this.saldo -= valor;
+        if (valor != null && valor > 0 && getSaldo() >= valor) {
+            Double novoSaldo = getSaldo() - valor;
+            setSaldo(novoSaldo);
         } else {
-            throw new IllegalArgumentException("Saldo insuficiente ou valor inválido.");
+            // Tratamento de erro
         }
+    }
+
+    public UUID getId() {
+        return this.id;
+    }
+
+
+    public String getNumero() {
+        return this.numero;
+    }
+
+
+    public String getAgencia() {
+        return this.agencia;
+    }
+
+
+    public Double getSaldo() {
+        return this.saldo;
+    }
+
+
+    public UUID getUsuarioId() {
+        return this.usuarioId;
+    }
+
+    public void setId(UUID id) {
+        this.id = id;
+    }
+
+    public void setNumero(String numero) {
+        this.numero = numero;
+    }
+
+    public void setAgencia(String agencia) {
+        this.agencia = agencia;
+    }
+
+    public void setSaldo(Double saldo) {
+        this.saldo = saldo;
     }
 }

@@ -2,7 +2,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-public class ContaBancariaRepositoryImplementation implements ContaBancariaRepository {
+public class ContaBancariaRepositoryInMemory implements ContaBancariaRepository {
     private Map<UUID, ContaBancaria> repositorioDeContas = new HashMap<>();
 
     @Override

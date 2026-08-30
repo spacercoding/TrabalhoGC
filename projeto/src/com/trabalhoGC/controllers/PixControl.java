@@ -64,4 +64,11 @@ public class PixControl {
 
     public boolean validarChave(String chaveASerValidada) {
 
+        if (chaveASerValidada.equals(getChave())) {
+            return true;
+        }
+        
+        return false;
+    }
+    
 }

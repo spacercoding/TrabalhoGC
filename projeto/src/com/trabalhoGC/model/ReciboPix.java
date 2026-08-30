@@ -1,4 +1,3 @@
-import java.util.Random;
 
 public class ReciboPix {
 
@@ -7,6 +6,7 @@ public class ReciboPix {
     private String tipo;
     private String remetente;
     private String destinatario;
+    //data e hora?
 
     public ReciboPix(float valor, String chave, String tipo, String remetente, String destinatario) {
 
@@ -55,15 +55,6 @@ public class ReciboPix {
     }
 
     //public String get() {return ;}
-
-
-
-        if (chaveASerValidada.equals(getChave())) {
-            return true;
-        }
-        
-        return false;
-    }
 
     @Override
     public String toString() {

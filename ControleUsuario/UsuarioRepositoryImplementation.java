@@ -23,6 +23,16 @@ public class UsuarioRepositoryImplementation implements UsuarioRepository {
     }
 
     @Override
+    public Usuario buscarPorDocumento(String documento){
+        for(Usuario usuario : repositorioDeDados.values()){
+            if (usuario.getDocumento().equals(documento)){
+                return usuario;
+            }
+        }
+        return null;
+    }
+
+    @Override
     public void deletar(UUID id){
         buscarPorId(id);
         

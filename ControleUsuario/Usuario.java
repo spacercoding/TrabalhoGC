@@ -45,4 +45,8 @@ public class Usuario {
     public void setTelefone(String telefone){
         this.telefone = telefone;
     }
+
+    public String toString(){
+        return "id: " + id + "| " + "Nome: " + nome + "| " + "Documento: " + documento + "| " + "Email: " + email + "| " + "Telefone: " + telefone;
+    }
 }

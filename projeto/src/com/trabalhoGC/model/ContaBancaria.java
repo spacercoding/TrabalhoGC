@@ -1,5 +1,6 @@
-import java.util.UUID;
+package com.trabalhoGC.model;
 
+import java.util.UUID;
 
 public class ContaBancaria {
     private UUID id;

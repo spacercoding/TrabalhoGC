@@ -23,6 +23,21 @@ public class ContaBancariaControl {
         return contaRepository.salvar(novaConta);
     }
 
+        public boolean removerContaBancaria(UUID contaId) {
+        ContaBancaria conta = contaRepository.buscarPorId(contaId);
+        
+        if (conta == null) {
+            return false;
+        }
+
+        if (conta.getSaldo() > 0) {
+            throw new IllegalStateException("Não é possível remover uma conta com saldo positivo.");
+        }
+
+        contaRepository.deletar(contaId);
+        return true;
+    }
+
     public ContaBancaria atualizarDadosConta(UUID contaId, Object dados) {
         throw new UnsupportedOperationException("Método ainda não implementado.");
     }

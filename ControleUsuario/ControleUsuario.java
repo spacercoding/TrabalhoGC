@@ -15,22 +15,25 @@ public class ControleUsuario {
         if (nome == null || nome.trim().isEmpty()) {
             throw new IllegalArgumentException("O nome não pode ser vazio.");
         }
+
         if (documento == null || documento.length() != 11) {
             throw new IllegalArgumentException("Documento inválido");
         }
-        if (usuarioRepositorio.buscarPorDocumento(documento)!= null) {
+
+        if (usuarioRepositorio.buscarPorDocumento(documento) != null) {
             throw new IllegalArgumentException("Usuário ja cadastrado");
         }
+
         Usuario novoUsuario = new Usuario(nome, documento, email, telefone);
         usuarioRepositorio.salvar(novoUsuario);
-        System.out.println(novoUsuario.getNome() + "cadastrado com sucesso");
+
+        System.out.println(novoUsuario.getNome() + " cadastrado com sucesso");
         return novoUsuario;
     }
 
     public boolean removerUsuario(UUID id) {
         usuarioRepositorio.deletar(id);
         return true;
-
     }
 
     public Usuario atualizarUsuario(String documento, String nome, String email, String telefone) {
@@ -39,9 +42,11 @@ public class ControleUsuario {
         if (usuario == null) {
             throw new IllegalArgumentException("Usuário não encontrado");
         }
+
         if (nome == null || nome.trim().isEmpty()) {
             throw new IllegalArgumentException("O nome não pode ser vazio");
         }
+
         usuario.setNome(nome);
         usuario.setEmail(email);
         usuario.setTelefone(telefone);

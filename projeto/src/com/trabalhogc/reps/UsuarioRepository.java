@@ -1,5 +1,6 @@
-package ControleUsuario;
+package com.trabalhogc.reps;
 
+import com.trabalhogc.model.Usuario;
 import java.util.UUID;
 // criando a interface
 public interface UsuarioRepository {

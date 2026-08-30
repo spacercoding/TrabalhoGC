@@ -1,19 +1,22 @@
+package com.trabalhogc.reps;
+
+import com.trabalhogc.model.ReciboPix;
 import java.util.HashMap;
 import java.util.Map;
 
 public class ChavePixRepositoryImplementation implements ChavePixRepository {
-    private Map<String, Pix> chavesPix = new HashMap<>();
+    private Map<String, ReciboPix> chavesPix = new HashMap<>();
 
     @Override
-    public Pix salvar(Pix chavePix) {
+    public ReciboPix salvar(ReciboPix chavePix) {
         chavesPix.put(chavePix.getChave(), chavePix);
 
         return chavePix;
     }
     
     @Override
-    public Pix buscarPorChave(String chave) {
-        Pix chavePix = chavesPix.get(chave);
+    public ReciboPix buscarPorChave(String chave) {
+        ReciboPix chavePix = chavesPix.get(chave);
 
         if (chavePix == null) {
             // Tratamento de erro

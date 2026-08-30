@@ -1,5 +1,6 @@
-package ControleUsuario;
+package com.trabalhogc.reps;
 
+import com.trabalhogc.model.Usuario;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;

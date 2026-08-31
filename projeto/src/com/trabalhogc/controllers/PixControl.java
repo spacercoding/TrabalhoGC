@@ -1,9 +1,8 @@
 package com.trabalhogc.controllers;
 import com.trabalhogc.model.ContaBancaria;
 import com.trabalhogc.model.ReciboPix;
-import com.trabalhogc.reps.ContaBancariaRepository;
 import com.trabalhogc.reps.ChavePixRepository;
-
+import com.trabalhogc.reps.ContaBancariaRepository;
 import java.util.Random;
 import java.util.UUID;
 
@@ -36,7 +35,7 @@ public class PixControl {
         return novaChavePix;
     }
 
-    public void gerarChaveAleatoria() {
+    public String gerarChaveAleatoria() {
         Random gerador = new Random();
         String chaveGerada = "";
         int numGerado;
@@ -56,7 +55,8 @@ public class PixControl {
         }
 
         this.recibo.setChave(chaveGerada);
-        
+
+        return chaveGerada;
     }
 
     public void transferirValor(ContaBancaria contaOrigem, ContaBancaria contaDestino, double quantidade) {

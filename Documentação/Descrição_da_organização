@@ -1,1 +1,5 @@
-
+Foi seguido o formato BCE para a organização das classes, estando presente as pastas:
+- model; classes de Entidade.
+- controllers; classes de Controle.
+- boundaries; classes para Interface, com entradas e saídas.
+- reps; interfaces de repositório, inicialmente para simular um banco de dados, enquanto ainda não integramos com Postgrees.

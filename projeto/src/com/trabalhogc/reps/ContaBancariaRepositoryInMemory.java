@@ -8,6 +8,21 @@ import java.util.UUID;
 public class ContaBancariaRepositoryInMemory implements ContaBancariaRepository {
     private Map<UUID, ContaBancaria> repositorioDeContas = new HashMap<>();
 
+    public ContaBancaria buscaPorChave(String chave) {
+
+        for (UUID id : repositorioDeContas.keySet()) {
+
+            if (repositorioDeContas.get(id).getChavePix().equals(chave)) {
+
+                return repositorioDeContas.get(id);
+
+            }
+
+        }
+
+        return null;
+    }
+
     @Override
     public ContaBancaria salvar(ContaBancaria conta) {
         repositorioDeContas.put(conta.getId(), conta);

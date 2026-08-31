@@ -3,21 +3,26 @@ package com.trabalhogc.boundaries;
 import com.trabalhogc.controllers.PixControl;
 import com.trabalhogc.model.ContaBancaria;
 import com.trabalhogc.model.ReciboPix;
+import com.trabalhogc.reps.ContaBancariaRepositoryInMemory;
 import java.util.Scanner;
 
 public class TelaPixBoundary {
+
     private final PixControl controlador;
     private final Scanner scanner;
     private ContaBancaria conta;
+    private ContaBancariaRepositoryInMemory repositorio;
 
-    public TelaPixBoundary(ReciboPix pix, ContaBancaria conta) {
-        this.controlador = new PixControl();
+    public TelaPixBoundary(ReciboPix pix, ContaBancaria conta, PixControl controlador) {
+        this.controlador = controlador;
         this.scanner = new Scanner(System.in);
         this.conta = conta;
     }
 
     public void exibirMenuPix() {
         String[] line;
+        String chave;
+        double valor = 0;
 
             while(true) {
             System.out.println(
@@ -35,24 +40,29 @@ public class TelaPixBoundary {
 
             line = scanner.nextLine().split(" ");
 
-            if (Integer.parseInt(line[2]) > conta.getSaldo()) {
+            if (Double.parseDouble(line[2]) > conta.getSaldo()) {
                 //erro de saldo insuficiente
+                valor = Double.parseDouble(line[2]);
             }
 
             if (line[3].equals("chave")) {
 
                 //tratamento de erros e validação
-                controlador.gerarChaveAleatoria();
+                chave = controlador.gerarChaveAleatoria();
 
             } else if (line[3].equals("cpf")) {
                 
                 //validação cpf
+                chave = line[3];
 
             } else {
 
                 //validação num
+                chave = line[3];
 
             }
+
+            controlador.transferirValor(conta, repositorio.buscaPorChave(chave), valor);
 
             System.out.println(controlador.toString());
 

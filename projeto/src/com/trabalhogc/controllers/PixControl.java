@@ -18,6 +18,53 @@ public class PixControl {
         this.recibo = new ReciboPix(0, "", "", "", "");
     }
 
+    public ReciboPix associarChave(String valor, String tipo, UUID contaId) {
+        ContaBancaria conta = repositorioDeContas.buscarPorId(contaId);
+
+        if (conta == null) {
+            throw new IllegalArgumentException("Conta não encontrada");
+        }
+
+        if (conta.getChavePix() != null) {
+            throw new IllegalArgumentException("Conta já possui uma chave Pix cadastrada");
+        }
+
+        if (valor == null || valor.trim().isEmpty()) {
+            throw new IllegalArgumentException("O valor da chave Pix não pode ser vazio");
+        }
+
+        if (tipo == null || tipo.trim().isEmpty()) {
+            throw new IllegalArgumentException("O tipo da chave Pix não pode ser vazio");
+        }
+
+        tipo = tipo.toUpperCase().trim();
+
+        if (!tipo.equals("CPF")
+                && !tipo.equals("CNPJ")
+                && !tipo.equals("EMAIL")
+                && !tipo.equals("TELEFONE")) {
+            throw new IllegalArgumentException(
+                    "Tipo de chave inválido. Use CPF, CNPJ, Email ou Telefone"
+            );
+        }
+
+        ReciboPix novaChavePix = new ReciboPix(
+                0,
+                valor,
+                tipo,
+                conta.getNumero(),
+                null
+        );
+
+        repositorioDeChaves.salvar(novaChavePix);
+
+        this.recibo = novaChavePix;
+
+        conta.setChavePix(valor);
+
+        return novaChavePix;
+    }
+
     public String gerarChaveAleatoria() {
         Random gerador = new Random();
         String chaveGerada = "";

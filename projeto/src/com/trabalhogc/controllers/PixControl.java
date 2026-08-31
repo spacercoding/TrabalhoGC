@@ -102,10 +102,25 @@ public class PixControl {
 
         // Realiza as operações financeiras
         contaOrigem.debitar(quantidade);
-        contaDestino.creditar(quantidade);
+        receberValor(contaDestino, quantidade);
 
         // Gera e armazena o recibo para o histórico
         this.recibo = new ReciboPix(quantidade, contaDestino.getChavePix(), "chave_aleatoria", contaOrigem.getNumero(), contaDestino.getNumero());
+    }
+
+    public void receberValor(ContaBancaria contaDestino, double quantidade) {
+        if (this.recibo.getChave() == null || this.recibo.getChave().isBlank()) {
+            throw new IllegalStateException("Chave não pode ser nula ou vazia.");
+        }
+        if (contaDestino == null) {
+            throw new IllegalArgumentException("Conta de destino não pode ser nula.");
+        }
+        if (quantidade <= 0) {
+            throw new IllegalArgumentException("Valor deve ser maior que zero.");
+        }
+        contaDestino.creditar(quantidade);
+        this.recibo.setValor(quantidade);
+        this.recibo.setDestinatario(contaDestino.getNumero());
     }
 
     public boolean validarChave(String chaveASerValidada) {

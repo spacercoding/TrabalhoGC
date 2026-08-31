@@ -2,7 +2,6 @@ package com.trabalhogc.boundaries;
 
 import com.trabalhogc.controllers.PixControl;
 import com.trabalhogc.model.ContaBancaria;
-import com.trabalhogc.model.ReciboPix;
 import com.trabalhogc.reps.ContaBancariaRepositoryInMemory;
 import java.util.Scanner;
 
@@ -10,68 +9,62 @@ public class TelaPixBoundary {
 
     private final PixControl controlador;
     private final Scanner scanner;
-    private ContaBancaria conta;
-    private ContaBancariaRepositoryInMemory repositorio;
+    private ContaBancaria contaLogada;
+    private final ContaBancariaRepositoryInMemory repositorio;
 
-    public TelaPixBoundary(ReciboPix pix, ContaBancaria conta, PixControl controlador) {
+    public TelaPixBoundary(PixControl controlador, ContaBancariaRepositoryInMemory repositorio) {
         this.controlador = controlador;
+        this.repositorio = repositorio;
         this.scanner = new Scanner(System.in);
-        this.conta = null;
+    }
+
+    public void setConta(ContaBancaria conta) {
+        this.contaLogada = conta;
     }
 
     public void exibirMenuPix() {
-        String[] line;
-        String chave;
-        double valor = 0;
-
-            while(true) {
-            System.out.println(
-                "Selecione uma opção:" +
-            "1: Fazer uma transferência."
-            //"2: Checkar histórico de transferências" +
-            //"3: Ver dados atrelados as minhas tranferências"
-            );
-
-            System.out.println(
-
-                "Informe o destinatário, a quantidade e o método de pix (chave aleatória, cpf ou telefone)."
-
-            );
-
-            line = scanner.nextLine().split(" ");
-
-            if (Double.parseDouble(line[2]) > conta.getSaldo()) {
-                //erro de saldo insuficiente
-                valor = Double.parseDouble(line[2]);
-            }
-
-            if (line[3].equals("chave")) {
-
-                //tratamento de erros e validação
-                chave = controlador.gerarChaveAleatoria();
-
-            } else if (line[3].equals("cpf")) {
-                
-                //validação cpf
-                chave = line[3];
-
+        while (true) {
+            System.out.println("\n=== MENU PIX ===");
+            System.out.println("Sua conta: " + contaLogada.getNumero() + " | Saldo: R$ " + contaLogada.getSaldo());
+            System.out.println("1: Fazer uma transferência.");
+            System.out.println("0: Voltar ao menu principal.");
+            System.out.print("Opção: ");
+            
+            String opcao = scanner.nextLine();
+            
+            if (opcao.equals("0")) {
+                break;
+            } else if (opcao.equals("1")) {
+                realizarTransferencia();
             } else {
-
-                //validação num
-                chave = line[3];
-
+                System.out.println("Opção inválida.");
             }
-
-            controlador.transferirValor(conta, repositorio.buscaPorChave(chave), valor);
-
-            System.out.println(controlador.toString());
-
-
         }
     }
     
-    public void setConta(ContaBancaria conta) {
-        this.conta = conta;
-    }
+    private void realizarTransferencia() {
+        try {
+            System.out.print("Informe a chave Pix do destinatário: ");
+            String chave = scanner.nextLine().trim();
 
+            System.out.print("Informe o valor da transferência: ");
+            double valor = Double.parseDouble(scanner.nextLine().trim());
+
+            ContaBancaria contaDestino = repositorio.buscaPorChave(chave);
+
+            if (contaDestino == null) {
+                System.out.println("Erro: Nenhuma conta encontrada com esta chave Pix.");
+                return;
+            }
+
+            controlador.transferirValor(contaLogada, contaDestino, valor);
+            System.out.println("\n Transferência realizada com sucesso!");
+            System.out.println("Seu novo saldo é: R$ " + contaLogada.getSaldo());
+            
+        } catch (NumberFormatException e) {
+            System.out.println("Erro: Formato de valor numérico inválido.");
+        } catch (Exception e) {
+            System.out.println("Erro ao transferir: " + e.getMessage());
+        }
+    }
 }

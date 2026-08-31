@@ -58,4 +58,8 @@ public class ContaBancariaControl {
         contaRepository.salvar(conta);
         return conta;
     }
+
+    public ContaBancaria buscarContaBancaria(UUID contaId) {
+        return contaRepository.buscarPorId(contaId);
+    }
 }

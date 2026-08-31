@@ -38,8 +38,8 @@ public class ControleUsuario {
         return true;
     }
 
-    public Usuario atualizarUsuario(String documento, String nome, String email, String telefone) {
-        Usuario usuario = usuarioRepositorio.buscarPorDocumento(documento);
+    public Usuario atualizarUsuario(UUID id, String nome, String documento, String email, String telefone) {
+        Usuario usuario = usuarioRepositorio.buscarPorId(id);
 
         if (usuario == null) {
             throw new IllegalArgumentException("Usuário não encontrado");
@@ -49,7 +49,9 @@ public class ControleUsuario {
             throw new IllegalArgumentException("O nome não pode ser vazio");
         }
 
+        // Atualizando os dados do usuário encontrado
         usuario.setNome(nome);
+        usuario.setDocumento(documento); 
         usuario.setEmail(email);
         usuario.setTelefone(telefone);
 

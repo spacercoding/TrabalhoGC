@@ -8,13 +8,15 @@ public class ContaBancaria {
     private String agencia;
     private Double saldo;
     private UUID usuarioId;
+    private String chavePix;
 
 
-    public ContaBancaria(UUID usuarioId, String agencia, String numero) {
+    public ContaBancaria(UUID usuarioId, String agencia, String numero, String chavePix) {
         this.id = UUID.randomUUID();
         this.usuarioId = usuarioId;
         this.agencia = agencia;
         this.numero = numero;
+        this.chavePix = chavePix;
         this.saldo = 0.0;
     }
 
@@ -23,7 +25,7 @@ public class ContaBancaria {
             Double novoSaldo = getSaldo() + valor;
             setSaldo(novoSaldo);
         } else {
-            // Tratamento de erro
+            throw new IllegalArgumentException("Valor inválido. Tente novamente");
         }
     }
 
@@ -32,7 +34,7 @@ public class ContaBancaria {
             Double novoSaldo = getSaldo() - valor;
             setSaldo(novoSaldo);
         } else {
-            // Tratamento de erro
+            throw new IllegalArgumentException("Valor inválido. Tente novamente");
         }
     }
 
@@ -60,6 +62,10 @@ public class ContaBancaria {
         return this.usuarioId;
     }
 
+    public String getChavePix() {
+        return chavePix;
+    }
+
     public void setId(UUID id) {
         this.id = id;
     }
@@ -70,6 +76,10 @@ public class ContaBancaria {
 
     public void setAgencia(String agencia) {
         this.agencia = agencia;
+    }
+
+    public void setChavePix(String chavePix) {
+        this.chavePix = chavePix;
     }
 
     public void setSaldo(Double saldo) {

@@ -1,5 +1,7 @@
 package com.trabalhogc.model;
 
+import java.util.UUID;
+
 public class ReciboPix {
 
     private double valor;

@@ -1,16 +1,39 @@
 package com.trabalhogc.controllers;
+import com.trabalhogc.model.ContaBancaria;
+import com.trabalhogc.model.ReciboPix;
+import com.trabalhogc.reps.ContaBancariaRepository;
+import com.trabalhogc.reps.ChavePixRepository;
 
-import com.trabalhoGC.model.ContaBancaria;
-import com.trabalhoGC.model.ReciboPix;
 import java.util.Random;
+import java.util.UUID;
 
 public class PixControl {
-
+    private ContaBancariaRepository repositorioDeContas;
+    private ChavePixRepository repositorioDeChaves;
     private ReciboPix recibo;
 
-    public PixControl(){
+    public PixControl(ContaBancariaRepository repositorioDeContas, ChavePixRepository repositorioDeChaves){
+        this.repositorioDeChaves = repositorioDeChaves;
         this.recibo = new ReciboPix(0, null, null, null, null);
 
+    }
+
+    public ReciboPix associarChave(String valor, String tipo, UUID contaId) {
+        ContaBancaria conta = repositorioDeContas.buscarPorId(contaId);
+
+        if (conta.getChavePix() != null) {
+            throw new IllegalArgumentException("Conta já possui uma chave pix cadastrada");
+        }
+
+        ReciboPix novaChavePix = new ReciboPix(0, "", tipo, conta.getNumero(), null);
+        gerarChaveAleatoria();
+        novaChavePix.setChave(recibo.getChave());
+        
+        repositorioDeChaves.salvar(novaChavePix);
+        this.recibo = novaChavePix;
+        conta.setChavePix(novaChavePix.getChave());
+
+        return novaChavePix;
     }
 
     public void gerarChaveAleatoria() {
@@ -33,6 +56,7 @@ public class PixControl {
         }
 
         this.recibo.setChave(chaveGerada);
+        
     }
 
     public void transferirValor(ContaBancaria contaOrigem, ContaBancaria contaDestino, double quantidade) {
@@ -80,11 +104,6 @@ public class PixControl {
         }
         
         return false;
-    }
-
-    @Override
-    public String toString() {
-        return recibo.toString();
     }
     
 }

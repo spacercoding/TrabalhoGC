@@ -1,6 +1,6 @@
 package com.trabalhogc.reps;
-
 import com.trabalhogc.model.ReciboPix;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -19,7 +19,7 @@ public class ChavePixRepositoryImplementation implements ChavePixRepository {
         ReciboPix chavePix = chavesPix.get(chave);
 
         if (chavePix == null) {
-            // Tratamento de erro
+            throw new IllegalArgumentException("Chave pix inexistente");
         } 
 
         return chavePix;

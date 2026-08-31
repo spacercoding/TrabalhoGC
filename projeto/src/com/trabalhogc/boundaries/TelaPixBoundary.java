@@ -16,7 +16,7 @@ public class TelaPixBoundary {
     public TelaPixBoundary(ReciboPix pix, ContaBancaria conta, PixControl controlador) {
         this.controlador = controlador;
         this.scanner = new Scanner(System.in);
-        this.conta = conta;
+        this.conta = null;
     }
 
     public void exibirMenuPix() {
@@ -66,7 +66,12 @@ public class TelaPixBoundary {
 
             System.out.println(controlador.toString());
 
+
         }
+    }
+    
+    public void setConta(ContaBancaria conta) {
+        this.conta = conta;
     }
 
 }

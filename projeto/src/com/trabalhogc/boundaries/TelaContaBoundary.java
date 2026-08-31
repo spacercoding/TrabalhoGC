@@ -26,10 +26,13 @@ public class TelaContaBoundary {
             System.out.print("Informe o Número da Conta: ");
             String numero = scanner.nextLine();
 
-            ContaBancaria contaCriada = contaControl.criarContaBancaria(usuarioId, agencia, numero);
+            System.out.print("Informe a Chave Pix da Conta: ");
+            String chavePix = scanner.nextLine();
+
+            ContaBancaria contaCriada = contaControl.criarContaBancaria(usuarioId, agencia, numero, chavePix);
             System.out.println("Conta criada com sucesso!");
             System.out.println("ID da Conta: " + contaCriada.getId());
-            System.out.println("Agência: " + contaCriada.getAgencia() + " | Número: " + contaCriada.getNumero());
+            System.out.println("Agência: " + contaCriada.getAgencia() + " | Número: " + contaCriada.getNumero() + " | Chave Pix: " + contaCriada.getChavePix());
 
         } catch (IllegalArgumentException e) {
             System.out.println("Erro ao criar conta: " + e.getMessage());

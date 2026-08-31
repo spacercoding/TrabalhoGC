@@ -15,9 +15,9 @@ public class ContaBancariaControl {
         this.usuarioRepository = usuarioRepository;
     }
 
-    public ContaBancaria criarContaBancaria(UUID usuarioId, String agencia, String numero) {
-        if (agencia == null || agencia.isBlank() || numero == null || numero.isBlank()) {
-            throw new IllegalArgumentException("Agência e número são obrigatórios.");
+    public ContaBancaria criarContaBancaria(UUID usuarioId, String agencia, String numero, String chavePix) {
+        if (agencia == null || agencia.isBlank() || numero == null || numero.isBlank() || chavePix == null || chavePix.isBlank()) {
+            throw new IllegalArgumentException("Dados Invalidos são obrigatórios.");
         }
 
         Usuario usuario = usuarioRepository.buscarPorId(usuarioId);
@@ -25,7 +25,7 @@ public class ContaBancariaControl {
             throw new IllegalArgumentException("Usuário não encontrado. Não é possível criar a conta.");
         }
 
-        ContaBancaria novaConta = new ContaBancaria(usuarioId, agencia, numero);
+        ContaBancaria novaConta = new ContaBancaria(usuarioId, agencia, numero, chavePix);
         return contaRepository.salvar(novaConta);
     }
 
@@ -46,7 +46,8 @@ public class ContaBancariaControl {
 
     public ContaBancaria atualizarDadosConta(UUID contaId, String numero, String agencia) {
         if (numero == null || numero.isBlank() || agencia == null || agencia.isBlank()) {
-            // Tratamento de erro
+            throw new IllegalArgumentException("Dados inválidos. Tente novamente");
+
         }
 
         ContaBancaria conta = contaRepository.buscarPorId(contaId);

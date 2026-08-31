@@ -18,7 +18,7 @@ public class ContaBancariaRepositoryInMemory implements ContaBancariaRepository 
     public ContaBancaria buscarPorId(UUID id) {
         ContaBancaria conta = repositorioDeContas.get(id);
         if (conta == null) {
-            // Tratamento de erro
+            throw new IllegalArgumentException("COnta bancária inexistente");
         }
 
         return conta;

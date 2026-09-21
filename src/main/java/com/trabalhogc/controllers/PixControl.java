@@ -2,19 +2,29 @@ package com.trabalhogc.controllers;
 
 import com.trabalhogc.model.ContaBancaria;
 import com.trabalhogc.model.ReciboPix;
+import com.trabalhogc.model.TransacaoPix;
 import com.trabalhogc.reps.ChavePixRepository;
 import com.trabalhogc.reps.ContaBancariaRepository;
+import com.trabalhogc.reps.TransacaoPixRepository;
 import java.util.Random;
 import java.util.UUID;
 
 public class PixControl {
     private ContaBancariaRepository repositorioDeContas;
     private ChavePixRepository repositorioDeChaves;
+    private TransacaoPixRepository repositorioDeTransacoes;
     private ReciboPix recibo;
 
     public PixControl(ContaBancariaRepository repositorioDeContas, ChavePixRepository repositorioDeChaves) {
+        this(repositorioDeContas, repositorioDeChaves, null);
+    }
+
+    public PixControl(ContaBancariaRepository repositorioDeContas, 
+                      ChavePixRepository repositorioDeChaves, 
+                      TransacaoPixRepository repositorioDeTransacoes) {
         this.repositorioDeContas = repositorioDeContas;
         this.repositorioDeChaves = repositorioDeChaves;
+        this.repositorioDeTransacoes = repositorioDeTransacoes;
         this.recibo = new ReciboPix(0, "", "", "", "");
     }
 
@@ -128,5 +138,41 @@ public class PixControl {
             return true;
         }
         return false;
+    }
+
+    public TransacaoPix iniciarTransferencia(ContaBancaria contaOrigem, ContaBancaria contaDestino, double valor) {
+        if (repositorioDeTransacoes == null) {
+            throw new IllegalStateException("Repositório de transações não foi inicializado.");
+        }
+        TransacaoPix transacao = new TransacaoPix(contaOrigem, contaDestino, valor);
+        return repositorioDeTransacoes.salvar(transacao);
+    }
+
+    public boolean cancelarTransacaoPendente(UUID transacaoId) {
+        if (transacaoId == null) {
+            throw new IllegalArgumentException("ID da transação não pode ser nulo.");
+        }
+        if (repositorioDeTransacoes == null) {
+            throw new IllegalStateException("Repositório de transações não foi inicializado.");
+        }
+
+        TransacaoPix transacao = repositorioDeTransacoes.buscarPorId(transacaoId);
+        if (transacao == null) {
+            return false;
+        }
+
+        boolean cancelou = transacao.cancelar();
+        if (cancelou) {
+            repositorioDeTransacoes.salvar(transacao);
+        }
+        return cancelou;
+    }
+
+    public TransacaoPixRepository getRepositorioDeTransacoes() {
+        return repositorioDeTransacoes;
+    }
+
+    public void setRepositorioDeTransacoes(TransacaoPixRepository repositorioDeTransacoes) {
+        this.repositorioDeTransacoes = repositorioDeTransacoes;
     }
 }

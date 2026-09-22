@@ -45,4 +45,8 @@ public class ContaBancariaRepositoryInMemory implements ContaBancariaRepository 
 
         repositorioDeContas.remove(id);
     }
+
+    public java.util.List<ContaBancaria> listarTodas() {
+        return new java.util.ArrayList<>(repositorioDeContas.values());
+    }
 }

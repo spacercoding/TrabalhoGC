@@ -1,0 +1,117 @@
+package com.trabalhogc.rest;
+
+import com.trabalhogc.controllers.PixControl;
+import com.trabalhogc.model.ChavePix;
+import com.trabalhogc.model.ContaBancaria;
+import com.trabalhogc.model.TipoChavePix;
+import com.trabalhogc.model.TransacaoPix;
+import com.trabalhogc.reps.ContaBancariaRepository;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/pix")
+@CrossOrigin(origins = "*")
+public class PixRestController {
+
+    private final PixControl pixControl;
+    private final ContaBancariaRepository contaRepository;
+
+    public PixRestController(PixControl pixControl, ContaBancariaRepository contaRepository) {
+        this.pixControl = pixControl;
+        this.contaRepository = contaRepository;
+    }
+
+    @PostMapping("/chaves/gerar-aleatoria")
+    public ResponseEntity<?> gerarChaveAleatoria() {
+        String chave = pixControl.gerarChaveAleatoria();
+        return ResponseEntity.ok(Map.of("chave", chave));
+    }
+
+    @PostMapping("/chaves")
+    public ResponseEntity<?> associarChave(@RequestBody Map<String, String> payload) {
+        try {
+            String valor = payload.get("valor");
+            String tipoStr = payload.get("tipo");
+            UUID contaId = UUID.fromString(payload.get("contaId"));
+
+            TipoChavePix tipo = TipoChavePix.valueOf(tipoStr.toUpperCase().trim());
+            ChavePix chave = pixControl.associarChave(valor, tipo, contaId);
+            return ResponseEntity.ok(chave);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/transferir")
+    public ResponseEntity<?> transferir(@RequestBody Map<String, Object> payload) {
+        try {
+            UUID contaOrigemId = UUID.fromString((String) payload.get("contaOrigemId"));
+            String chaveDestino = (String) payload.get("chaveDestino");
+            Double valor = Double.valueOf(payload.get("valor").toString());
+
+            ContaBancaria origem = contaRepository.buscarPorId(contaOrigemId);
+            if (origem == null) {
+                return ResponseEntity.badRequest().body(Map.of("erro", "Conta de origem não encontrada"));
+            }
+
+            TransacaoPix transacao = pixControl.iniciarTransferencia(origem, chaveDestino, valor);
+            return ResponseEntity.ok(transacao);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/transacoes")
+    public ResponseEntity<List<TransacaoPix>> listarTransacoes() {
+        return ResponseEntity.ok(pixControl.listarTodasTransacoes());
+    }
+
+    @GetMapping("/transacoes/filtrar")
+    public ResponseEntity<List<TransacaoPix>> filtrarTransacoes(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime inicio,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fim) {
+        return ResponseEntity.ok(pixControl.filtrarTransacoesPorData(inicio, fim));
+    }
+
+    @PostMapping("/transacoes/{id}/executar")
+    public ResponseEntity<?> executar(@PathVariable UUID id) {
+        try {
+            boolean sucesso = pixControl.executarTransacaoPix(id);
+            if (sucesso) {
+                return ResponseEntity.ok(Map.of("sucesso", true, "mensagem", "Transação executada com sucesso"));
+            } else {
+                return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro", "Não foi possível executar a transação (verifique saldo ou status)"));
+            }
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/transacoes/{id}/cancelar")
+    public ResponseEntity<?> cancelar(@PathVariable UUID id) {
+        try {
+            boolean sucesso = pixControl.cancelarTransacaoPendente(id);
+            if (sucesso) {
+                return ResponseEntity.ok(Map.of("sucesso", true, "mensagem", "Transação cancelada com sucesso"));
+            } else {
+                return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro", "Transação não pode ser cancelada (não está pendente ou não existe)"));
+            }
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+        }
+    }
+}

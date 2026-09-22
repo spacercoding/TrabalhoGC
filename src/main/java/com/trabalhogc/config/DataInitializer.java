@@ -1,0 +1,51 @@
+package com.trabalhogc.config;
+
+import com.trabalhogc.controllers.ContaBancariaControl;
+import com.trabalhogc.controllers.PixControl;
+import com.trabalhogc.controllers.UsuarioControl;
+import com.trabalhogc.model.ContaBancaria;
+import com.trabalhogc.model.TipoChavePix;
+import com.trabalhogc.model.TransacaoPix;
+import com.trabalhogc.model.Usuario;
+import com.trabalhogc.reps.UsuarioRepository;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.stereotype.Component;
+
+@Component
+public class DataInitializer implements CommandLineRunner {
+
+    private final UsuarioRepository usuarioRepository;
+    private final UsuarioControl usuarioControl;
+    private final ContaBancariaControl contaControl;
+    private final PixControl pixControl;
+
+    public DataInitializer(UsuarioRepository usuarioRepository,
+                           UsuarioControl usuarioControl,
+                           ContaBancariaControl contaControl,
+                           PixControl pixControl) {
+        this.usuarioRepository = usuarioRepository;
+        this.usuarioControl = usuarioControl;
+        this.contaControl = contaControl;
+        this.pixControl = pixControl;
+    }
+
+    @Override
+    public void run(String... args) throws Exception {
+        if (usuarioRepository.listarTodos().isEmpty()) {
+            // Criar Usuário 1
+            Usuario u1 = usuarioControl.cadastrarUsuario("Ana Silva", "11144477735", "ana.silva@email.com", "(11) 98765-4321");
+            ContaBancaria c1 = contaControl.criarContaBancaria(u1.getId(), "0001", "10020-1");
+            c1.creditar(5000.0);
+            pixControl.associarChave("ana.silva@email.com", TipoChavePix.EMAIL, c1.getId());
+
+            // Criar Usuário 2
+            Usuario u2 = usuarioControl.cadastrarUsuario("Bruno Santos", "22255588846", "bruno.santos@email.com", "(21) 99887-7665");
+            ContaBancaria c2 = contaControl.criarContaBancaria(u2.getId(), "0001", "20030-2");
+            c2.creditar(2500.0);
+            pixControl.associarChave("bruno.santos@email.com", TipoChavePix.EMAIL, c2.getId());
+
+            // Criar uma transação pendente para demonstração
+            TransacaoPix t1 = pixControl.iniciarTransferencia(c1, "bruno.santos@email.com", 350.0);
+        }
+    }
+}

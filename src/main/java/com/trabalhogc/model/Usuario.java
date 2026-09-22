@@ -1,11 +1,13 @@
 package com.trabalhogc.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
@@ -15,6 +17,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "tb_usuario")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Usuario {
 
     @Id
@@ -34,6 +37,7 @@ public class Usuario {
     private String telefone;
 
     @OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnore
     private List<ContaBancaria> contas = new ArrayList<>();
 
     public Usuario() {
@@ -71,6 +75,7 @@ public class Usuario {
         return telefone;
     }
 
+    @JsonIgnore
     public List<ContaBancaria> getContas() {
         return contas;
     }

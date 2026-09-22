@@ -7,4 +7,5 @@ public interface ContaBancariaRepository {
     ContaBancaria salvar(ContaBancaria conta);
     ContaBancaria buscarPorId(UUID id);
     void deletar(UUID id);
+    default java.util.List<ContaBancaria> listarTodas() { return java.util.Collections.emptyList(); }
 }

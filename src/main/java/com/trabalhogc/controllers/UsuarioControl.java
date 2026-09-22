@@ -25,7 +25,7 @@ public class UsuarioControl {
 
         Usuario novoUsuario = new Usuario(nome, documento, email, telefone);
         if (usuarioRepository != null) {
-            usuarioRepository.salvar(novoUsuario);
+            novoUsuario = usuarioRepository.salvar(novoUsuario);
         }
         return novoUsuario;
     }

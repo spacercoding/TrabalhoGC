@@ -44,7 +44,6 @@ public class Usuario {
     }
 
     public Usuario(String nome, String documento, String email, String telefone) {
-        this.id = UUID.randomUUID();
         this.nome = nome;
         this.documento = documento;
         this.email = email;

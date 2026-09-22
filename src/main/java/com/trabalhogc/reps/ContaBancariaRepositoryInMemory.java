@@ -25,6 +25,9 @@ public class ContaBancariaRepositoryInMemory implements ContaBancariaRepository 
 
     @Override
     public ContaBancaria salvar(ContaBancaria conta) {
+        if (conta.getId() == null) {
+            conta.setId(UUID.randomUUID());
+        }
         repositorioDeContas.put(conta.getId(), conta);
         return conta;
     }

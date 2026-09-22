@@ -95,8 +95,14 @@ public class PixControl {
 
         ChavePix chave = new ChavePix(valor, tipo, conta);
         repositorioDeChaves.salvar(chave);
-        conta.getChavesPix().add(chave);
+        try {
+            if (conta.getChavesPix() != null) {
+                conta.getChavesPix().add(chave);
+            }
+        } catch (Exception ignored) {
+        }
         conta.setChavePix(valor);
+        repositorioDeContas.salvar(conta);
 
         return chave;
     }

@@ -63,6 +63,28 @@ public class ContaBancariaRestController {
         }
     }
 
+    @PostMapping("/{id}/depositar")
+    public ResponseEntity<?> depositar(@PathVariable UUID id, @RequestBody Map<String, Object> payload) {
+        try {
+            Double valor = Double.valueOf(payload.get("valor").toString());
+            ContaBancaria conta = contaControl.creditar(id, valor);
+            return ResponseEntity.ok(conta);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/{id}/sacar")
+    public ResponseEntity<?> sacar(@PathVariable UUID id, @RequestBody Map<String, Object> payload) {
+        try {
+            Double valor = Double.valueOf(payload.get("valor").toString());
+            ContaBancaria conta = contaControl.debitar(id, valor);
+            return ResponseEntity.ok(conta);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+        }
+    }
+
     @PostMapping
     public ResponseEntity<?> criar(@RequestBody Map<String, String> payload) {
         try {

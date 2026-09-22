@@ -10,6 +10,9 @@ public class UsuarioRepositoryInMemory implements UsuarioRepository {
 
     @Override
     public Usuario salvar(Usuario usuario){
+        if (usuario.getId() == null) {
+            usuario.setId(UUID.randomUUID());
+        }
         repositorioDeDados.put(usuario.getId(), usuario);
         return usuario;
     }

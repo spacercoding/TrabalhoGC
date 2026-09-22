@@ -19,6 +19,9 @@ public class TransacaoPixRepositoryInMemory implements TransacaoPixRepository {
         if (transacao == null) {
             throw new IllegalArgumentException("Transação não pode ser nula.");
         }
+        if (transacao.getId() == null) {
+            transacao.setId(UUID.randomUUID());
+        }
         transacoes.put(transacao.getId(), transacao);
         return transacao;
     }

@@ -17,12 +17,12 @@ public class TelaContaBoundary {
         this.scanner = new Scanner(System.in);
     }
 
-// Substitua o método exibirMenuConta existente por este:
     public void exibirMenuConta() {
         System.out.println("\n=== GERENCIAMENTO DE CONTA ===");
         System.out.println("1: Cadastrar nova conta");
         System.out.println("2: Remover conta");
-        System.out.println("3: Exibir informações da conta"); // NOVA OPÇÃO
+        System.out.println("3: Exibir informações da conta");
+        System.out.println("4: Capturar dados da conta");
         System.out.println("0: Voltar");
         System.out.print("Opção: ");
         
@@ -33,13 +33,35 @@ public class TelaContaBoundary {
         } else if (op.equals("2")) {
             solicitarRemocaoConta();
         } else if (op.equals("3")) {
-            exibirInformacoesConta(); // CHAMA O NOVO MÉTODO
+            exibirInformacoesConta();
+        } else if (op.equals("4")) {
+            capturarDadosConta();
         } else if (!op.equals("0")) {
             System.out.println("Opção inválida!");
         }
     }
 
-    // Adicione este NOVO método logo abaixo do exibirMenuConta:
+    public void capturarDadosConta() {
+        System.out.println("\n=== CAPTURAR DADOS DA CONTA ===");
+        try {
+            System.out.print("Informe o ID da Conta (UUID): ");
+            UUID contaId = UUID.fromString(scanner.nextLine().trim());
+            ContaBancaria conta = contaControl.buscarContaBancaria(contaId);
+            if (conta != null) {
+                System.out.println("Agência: " + conta.getAgencia() + ", Número: " + conta.getNumero());
+                exibirSaldo(conta.getSaldo());
+            } else {
+                System.out.println("Conta não encontrada.");
+            }
+        } catch (Exception e) {
+            System.out.println("Erro ao capturar dados: " + e.getMessage());
+        }
+    }
+
+    public void exibirSaldo(Double saldo) {
+        System.out.printf("Saldo Atual: R$ %.2f%n", saldo != null ? saldo : 0.0);
+    }
+
     public void exibirInformacoesConta() {
         System.out.println("\n=== INFORMAÇÕES DA CONTA ===");
         try {
@@ -47,7 +69,6 @@ public class TelaContaBoundary {
             String entradaId = scanner.nextLine().trim();
             UUID contaId = UUID.fromString(entradaId);
 
-            // Usa o control para buscar a conta
             ContaBancaria conta = contaControl.buscarContaBancaria(contaId);
             
             System.out.println("\n--- Dados da Conta ---");
@@ -56,11 +77,10 @@ public class TelaContaBoundary {
             System.out.println("Agência: " + conta.getAgencia());
             System.out.println("Número: " + conta.getNumero());
             System.out.println("Chave Pix: " + conta.getChavePix());
-            System.out.println("Saldo Atual: R$ " + String.format("%.2f", conta.getSaldo()));
+            exibirSaldo(conta.getSaldo());
             System.out.println("----------------------\n");
 
         } catch (IllegalArgumentException e) {
-            // Este catch captura tanto UUID mal formatado quanto a exceção de "Conta Inexistente" do Repositório
             System.out.println("Erro: Conta não encontrada ou ID inválido. (" + e.getMessage() + ")");
         } catch (Exception e) {
             System.out.println("Erro inesperado ao buscar conta: " + e.getMessage());
@@ -83,7 +103,6 @@ public class TelaContaBoundary {
 
             ContaBancaria contaCriada = contaControl.criarContaBancaria(usuarioId, agencia, numero, chavePix);
             
-            // Adicionando um saldo para testes funcionais do Pix
             contaCriada.creditar(1000.0);
             
             System.out.println("\nConta criada com sucesso!");

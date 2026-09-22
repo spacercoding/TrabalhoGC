@@ -96,9 +96,11 @@ public class ContaBancariaControl {
     }
 
     public Double consultarSaldo(UUID contaId) {
-        // TODO: A ser implementado pelo colega (Funcionalidade: Consultar Saldo da Conta)
-        // Deve buscar a conta pelo ID no repositório e retornar o saldo atual.
-        return null;
+        ContaBancaria conta = contaRepository.buscarPorId(contaId);
+        if(conta == null) {
+            throw new IllegalArgumentException("Conta não encontrada");
+        }
+        return conta.getSaldo();
     }
 
     public boolean bloquearContaPorFraude(UUID contaId) {

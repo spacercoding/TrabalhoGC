@@ -162,7 +162,7 @@ public class PixControl {
         }
 
         TransacaoPix transacao = new TransacaoPix(contaOrigem, contaDestino, valor);
-        repositorioDeTransacoes.salvar(transacao);
+        adicionarTransacaoAoHistorico(transacao);
 
         if (notificacaoControl != null && contaOrigem != null) {
             notificacaoControl.notificarUsuarioSobreTransacao(contaOrigem.getUsuarioId(), transacao);
@@ -176,7 +176,8 @@ public class PixControl {
             throw new IllegalStateException("Repositório de transações não foi inicializado.");
         }
         TransacaoPix transacao = new TransacaoPix(contaOrigem, contaDestino, valor);
-        return repositorioDeTransacoes.salvar(transacao);
+        adicionarTransacaoAoHistorico(transacao);
+        return transacao;
     }
 
     public boolean executarTransacaoPix(UUID transacaoId) {
@@ -205,7 +206,7 @@ public class PixControl {
 
         repositorioDeContas.salvar(origem);
         repositorioDeContas.salvar(destino);
-        repositorioDeTransacoes.salvar(transacao);
+        adicionarTransacaoAoHistorico(transacao);
 
         if (notificacaoControl != null) {
             notificacaoControl.notificarUsuarioSobreTransacao(origem.getUsuarioId(), transacao);
@@ -216,8 +217,13 @@ public class PixControl {
     }
 
     public void adicionarTransacaoAoHistorico(TransacaoPix transacao) {
-        // TODO: A ser implementado pelo colega (Funcionalidade: Adicionar Transação ao
-        // Histórico)
+        if (transacao == null) {
+            throw new IllegalArgumentException("Transação não pode ser nula.");
+        }
+        if (repositorioDeTransacoes == null) {
+            throw new IllegalStateException("Repositório de transações não foi inicializado.");
+        }
+        repositorioDeTransacoes.salvar(transacao);
     }
 
     public boolean cancelarTransacaoPendente(UUID transacaoId) {

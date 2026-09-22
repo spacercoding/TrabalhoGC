@@ -9,12 +9,17 @@ import com.trabalhogc.model.TransacaoPix;
 import com.trabalhogc.reps.ChavePixRepository;
 import com.trabalhogc.reps.ContaBancariaRepository;
 import com.trabalhogc.reps.TransacaoPixRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 
+@Service
 public class PixControl {
     private ContaBancariaRepository repositorioDeContas;
     private ChavePixRepository repositorioDeChaves;
@@ -32,6 +37,7 @@ public class PixControl {
         this(repositorioDeContas, repositorioDeChaves, repositorioDeTransacoes, null);
     }
 
+    @Autowired
     public PixControl(ContaBancariaRepository repositorioDeContas,
             ChavePixRepository repositorioDeChaves,
             TransacaoPixRepository repositorioDeTransacoes,
@@ -45,7 +51,7 @@ public class PixControl {
 
     public String gerarChaveAleatoria() {
         Random gerador = new Random();
-        String chaveGerada = "";
+        StringBuilder chaveGerada = new StringBuilder();
         int numGerado;
 
         while (true) {
@@ -55,13 +61,13 @@ public class PixControl {
                 continue;
             }
 
-            chaveGerada += (char) numGerado;
+            chaveGerada.append((char) numGerado);
 
             if (chaveGerada.length() == 32) {
                 break;
             }
         }
-        return chaveGerada;
+        return chaveGerada.toString();
     }
 
     public boolean validarChave(String valor, TipoChavePix tipo) {
@@ -78,6 +84,7 @@ public class PixControl {
         return false;
     }
 
+    @Transactional
     public ChavePix associarChave(String valor, TipoChavePix tipo, UUID contaId) {
         ContaBancaria conta = repositorioDeContas.buscarPorId(contaId);
 
@@ -97,10 +104,12 @@ public class PixControl {
         repositorioDeChaves.salvar(chave);
         conta.getChavesPix().add(chave);
         conta.setChavePix(valor);
+        repositorioDeContas.salvar(conta);
 
         return chave;
     }
 
+    @Transactional
     public ReciboPix associarChave(String valor, String tipo, UUID contaId) {
         ContaBancaria conta = repositorioDeContas.buscarPorId(contaId);
 
@@ -130,6 +139,9 @@ public class PixControl {
                     "Tipo de chave inválido. Use CPF, CNPJ, Email ou Telefone");
         }
 
+        TipoChavePix enumTipo = TipoChavePix.valueOf(tipo);
+        associarChave(valor, enumTipo, contaId);
+
         ReciboPix novaChavePix = new ReciboPix(
                 0,
                 valor,
@@ -137,12 +149,7 @@ public class PixControl {
                 conta.getNumero(),
                 null);
 
-        repositorioDeChaves.salvar(novaChavePix);
-
         this.recibo = novaChavePix;
-
-        conta.setChavePix(valor);
-
         return novaChavePix;
     }
 
@@ -180,6 +187,7 @@ public class PixControl {
         return transacao;
     }
 
+    @Transactional
     public boolean executarTransacaoPix(UUID transacaoId) {
         if (transacaoId == null) {
             throw new IllegalArgumentException("ID da transação não pode ser nulo.");
@@ -226,6 +234,7 @@ public class PixControl {
         repositorioDeTransacoes.salvar(transacao);
     }
 
+    @Transactional
     public boolean cancelarTransacaoPendente(UUID transacaoId) {
         if (transacaoId == null) {
             throw new IllegalArgumentException("ID da transação não pode ser nulo.");
@@ -264,6 +273,7 @@ public class PixControl {
         return repositorioDeTransacoes.buscarPorPeriodo(inicio, fim);
     }
 
+    @Transactional
     public void transferirValor(ContaBancaria contaOrigem, ContaBancaria contaDestino, double quantidade) {
         if (contaOrigem == null) {
             throw new IllegalArgumentException("Conta de origem não pode ser nula.");
@@ -280,6 +290,9 @@ public class PixControl {
 
         contaOrigem.debitar(quantidade);
         receberValor(contaDestino, quantidade);
+
+        repositorioDeContas.salvar(contaOrigem);
+        repositorioDeContas.salvar(contaDestino);
 
         this.recibo = new ReciboPix(quantidade, contaDestino.getChavePix(), "chave_aleatoria", contaOrigem.getNumero(),
                 contaDestino.getNumero());

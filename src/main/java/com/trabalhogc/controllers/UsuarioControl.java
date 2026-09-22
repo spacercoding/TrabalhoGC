@@ -2,8 +2,13 @@ package com.trabalhogc.controllers;
 
 import com.trabalhogc.model.Usuario;
 import com.trabalhogc.reps.UsuarioRepository;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Service;
+
 import java.util.UUID;
 
+@Service
+@Primary
 public class UsuarioControl {
 
     private final UsuarioRepository usuarioRepository;
@@ -25,7 +30,7 @@ public class UsuarioControl {
 
         Usuario novoUsuario = new Usuario(nome, documento, email, telefone);
         if (usuarioRepository != null) {
-            usuarioRepository.salvar(novoUsuario);
+            return usuarioRepository.salvar(novoUsuario);
         }
         return novoUsuario;
     }
@@ -57,7 +62,7 @@ public class UsuarioControl {
         }
 
         if (usuarioRepository != null) {
-            usuarioRepository.salvar(usuario);
+            return usuarioRepository.salvar(usuario);
         }
         return usuario;
     }

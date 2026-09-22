@@ -3,13 +3,16 @@ package com.trabalhogc.controllers;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.trabalhogc.model.ContaBancaria;
 import com.trabalhogc.model.StatusTransacao;
 import com.trabalhogc.model.TransacaoPix;
 import com.trabalhogc.reps.TransacaoPixRepository;
-import com.trabalhogc.reps.TransacaoPixRepositoryInMemory;
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +29,7 @@ class RelatorioControlTest {
 
     @BeforeEach
     void setUp() {
-        repositorioTransacoes = new TransacaoPixRepositoryInMemory();
+        repositorioTransacoes = mock(TransacaoPixRepository.class);
         relatorioControl = new RelatorioControl(repositorioTransacoes);
 
         usuarioId1 = UUID.randomUUID();
@@ -38,6 +41,8 @@ class RelatorioControlTest {
 
     @Test
     void deveGerarRelatorioParaUsuarioSemTransacoes() {
+        when(repositorioTransacoes.buscarPorUsuario(usuarioId1)).thenReturn(Collections.emptyList());
+
         String relatorio = relatorioControl.gerarRelatorioPorUsuario(usuarioId1);
 
         assertNotNull(relatorio);
@@ -51,17 +56,16 @@ class RelatorioControlTest {
         // Transação 1: Usuário 1 enviou para Usuário 2 (concluída)
         TransacaoPix t1 = new TransacaoPix(contaUsuario1, contaUsuario2, 150.0);
         t1.setStatus(StatusTransacao.CONCLUIDA);
-        repositorioTransacoes.salvar(t1);
 
         // Transação 2: Usuário 2 enviou para Usuário 1 (concluída)
         TransacaoPix t2 = new TransacaoPix(contaUsuario2, contaUsuario1, 300.0);
         t2.setStatus(StatusTransacao.CONCLUIDA);
-        repositorioTransacoes.salvar(t2);
 
         // Transação 3: Usuário 1 iniciou para Usuário 2 (cancelada)
         TransacaoPix t3 = new TransacaoPix(contaUsuario1, contaUsuario2, 50.0);
         t3.setStatus(StatusTransacao.CANCELADA);
-        repositorioTransacoes.salvar(t3);
+
+        when(repositorioTransacoes.buscarPorUsuario(usuarioId1)).thenReturn(List.of(t1, t2, t3));
 
         String relatorio = relatorioControl.gerarRelatorioPorUsuario(usuarioId1);
 

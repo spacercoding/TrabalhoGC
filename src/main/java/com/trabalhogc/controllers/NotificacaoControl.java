@@ -2,8 +2,10 @@ package com.trabalhogc.controllers;
 
 import com.trabalhogc.boundaries.NotificacaoBoundary;
 import com.trabalhogc.model.TransacaoPix;
+import org.springframework.stereotype.Service;
 import java.util.UUID;
 
+@Service
 public class NotificacaoControl {
 
     private NotificacaoBoundary notificacaoBoundary;

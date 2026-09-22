@@ -5,16 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.trabalhogc.model.ContaBancaria;
 import com.trabalhogc.model.StatusTransacao;
 import com.trabalhogc.model.TransacaoPix;
 import com.trabalhogc.reps.ChavePixRepository;
-import com.trabalhogc.reps.ChavePixRepositoryImplementation;
 import com.trabalhogc.reps.ContaBancariaRepository;
-import com.trabalhogc.reps.ContaBancariaRepositoryInMemory;
 import com.trabalhogc.reps.TransacaoPixRepository;
-import com.trabalhogc.reps.TransacaoPixRepositoryInMemory;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,9 +31,9 @@ class PixControlCancelarTransacaoTest {
 
     @BeforeEach
     void setUp() {
-        repositorioConta = new ContaBancariaRepositoryInMemory();
-        repositorioChaves = new ChavePixRepositoryImplementation();
-        repositorioTransacoes = new TransacaoPixRepositoryInMemory();
+        repositorioConta = mock(ContaBancariaRepository.class);
+        repositorioChaves = mock(ChavePixRepository.class);
+        repositorioTransacoes = mock(TransacaoPixRepository.class);
 
         pixControl = new PixControl(repositorioConta, repositorioChaves, repositorioTransacoes);
 
@@ -44,8 +44,6 @@ class PixControlCancelarTransacaoTest {
         contaDestino = new ContaBancaria(usuarioId2, "0001", "65432-1", "destino@pix.com");
 
         contaOrigem.creditar(500.0);
-        repositorioConta.salvar(contaOrigem);
-        repositorioConta.salvar(contaDestino);
     }
 
     @Test
@@ -54,29 +52,33 @@ class PixControlCancelarTransacaoTest {
         assertNotNull(transacao);
         assertEquals(StatusTransacao.PENDENTE, transacao.getStatus());
 
+        when(repositorioTransacoes.buscarPorId(transacao.getId())).thenReturn(transacao);
+
         boolean cancelada = pixControl.cancelarTransacaoPendente(transacao.getId());
 
         assertTrue(cancelada, "Transação pendente deve ser cancelada com sucesso");
-        TransacaoPix transacaoAtualizada = repositorioTransacoes.buscarPorId(transacao.getId());
-        assertEquals(StatusTransacao.CANCELADA, transacaoAtualizada.getStatus());
+        assertEquals(StatusTransacao.CANCELADA, transacao.getStatus());
+        verify(repositorioTransacoes, org.mockito.Mockito.times(2)).salvar(transacao);
     }
 
     @Test
     void naoDeveCancelarTransacaoJaConcluida() {
         TransacaoPix transacao = pixControl.iniciarTransferencia(contaOrigem, contaDestino, 100.0);
         transacao.setStatus(StatusTransacao.CONCLUIDA);
-        repositorioTransacoes.salvar(transacao);
+
+        when(repositorioTransacoes.buscarPorId(transacao.getId())).thenReturn(transacao);
 
         boolean cancelada = pixControl.cancelarTransacaoPendente(transacao.getId());
 
         assertFalse(cancelada, "Transação já concluída não pode ser cancelada");
-        TransacaoPix transacaoAtualizada = repositorioTransacoes.buscarPorId(transacao.getId());
-        assertEquals(StatusTransacao.CONCLUIDA, transacaoAtualizada.getStatus());
+        assertEquals(StatusTransacao.CONCLUIDA, transacao.getStatus());
     }
 
     @Test
     void naoDeveCancelarTransacaoJaCancelada() {
         TransacaoPix transacao = pixControl.iniciarTransferencia(contaOrigem, contaDestino, 100.0);
+        when(repositorioTransacoes.buscarPorId(transacao.getId())).thenReturn(transacao);
+
         pixControl.cancelarTransacaoPendente(transacao.getId());
 
         boolean cancelouNovamente = pixControl.cancelarTransacaoPendente(transacao.getId());
@@ -87,6 +89,8 @@ class PixControlCancelarTransacaoTest {
     @Test
     void deveRetornarFalseParaTransacaoInexistente() {
         UUID idInexistente = UUID.randomUUID();
+        when(repositorioTransacoes.buscarPorId(idInexistente)).thenReturn(null);
+
         boolean cancelada = pixControl.cancelarTransacaoPendente(idInexistente);
         assertFalse(cancelada);
     }

@@ -5,8 +5,11 @@ import com.trabalhogc.model.StatusConta;
 import com.trabalhogc.model.Usuario;
 import com.trabalhogc.reps.ContaBancariaRepository;
 import com.trabalhogc.reps.UsuarioRepository;
+import org.springframework.stereotype.Service;
+
 import java.util.UUID;
 
+@Service
 public class ContaBancariaControl {
     private final ContaBancariaRepository contaRepository;
     private final UsuarioRepository usuarioRepository;
@@ -40,7 +43,7 @@ public class ContaBancariaControl {
             throw new IllegalArgumentException("Usuário não encontrado. Não é possível criar a conta.");
         }
 
-        ContaBancaria novaConta = new ContaBancaria(usuarioId, agencia, numero, chavePix);
+        ContaBancaria novaConta = new ContaBancaria(usuario, agencia, numero, chavePix);
         return contaRepository.salvar(novaConta);
     }
 
@@ -88,6 +91,9 @@ public class ContaBancariaControl {
         }
 
         ContaBancaria conta = contaRepository.buscarPorId(contaId);
+        if (conta == null) {
+            throw new IllegalArgumentException("Conta não encontrada");
+        }
         conta.setAgencia(agencia);
         conta.setNumero(numero);
 
@@ -97,7 +103,7 @@ public class ContaBancariaControl {
 
     public Double consultarSaldo(UUID contaId) {
         ContaBancaria conta = contaRepository.buscarPorId(contaId);
-        if(conta == null) {
+        if (conta == null) {
             throw new IllegalArgumentException("Conta não encontrada");
         }
         return conta.getSaldo();

@@ -3,11 +3,13 @@ package com.trabalhogc.controllers;
 import com.trabalhogc.model.StatusTransacao;
 import com.trabalhogc.model.TransacaoPix;
 import com.trabalhogc.reps.TransacaoPixRepository;
+import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 
+@Service
 public class RelatorioControl {
     private final TransacaoPixRepository repositorioDeTransacoes;
     private static final DateTimeFormatter FORMATADOR = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");

@@ -102,9 +102,14 @@ public class ContaBancariaControl {
     }
 
     public boolean bloquearContaPorFraude(UUID contaId) {
-        // TODO: A ser implementado pelo colega (Funcionalidade: Bloquear Conta por Suspeita de Fraude)
-        // Deve alterar o status da conta para StatusConta.BLOQUEADA e persistir.
-        return false;
+        ContaBancaria conta = contaRepository.buscarPorId(contaId);
+        if (conta == null) {
+            return false;
+        }
+        
+        conta.setStatus(StatusConta.BLOQUEADA);
+        contaRepository.salvar(conta);
+        return true;
     }
 
     public ContaBancaria buscarContaBancaria(UUID contaId) {

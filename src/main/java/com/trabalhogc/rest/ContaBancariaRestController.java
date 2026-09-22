@@ -99,6 +99,7 @@ public class ContaBancariaRestController {
     public ResponseEntity<?> bloquear(@PathVariable UUID id) {
         try {
             boolean bloqueada = contaControl.bloquearContaPorFraude(id);
+            //return ResponseEntity.ok(Map.of("sucesso", bloqueada));
             if (!bloqueada) {
                 return ResponseEntity.badRequest().body(Map.of("erro", "Funcionalidade pendente de implementação pelo colega (Bloquear Conta por Fraude).", "sucesso", false));
             }

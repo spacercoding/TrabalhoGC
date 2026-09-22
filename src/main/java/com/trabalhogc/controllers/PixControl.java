@@ -182,9 +182,39 @@ public class PixControl {
     }
 
     public boolean executarTransacaoPix(UUID transacaoId) {
-        // TODO: A ser implementado pelo colega (Funcionalidade: Executar Transação PIX)
-        // Deve debitar da conta de origem, creditar na de destino, atualizar o status para CONCLUIDA e persistir.
-        return false;
+        if (transacaoId == null) {
+            throw new IllegalArgumentException("ID da transação não pode ser nulo.");
+        }
+        if (repositorioDeTransacoes == null) {
+            throw new IllegalStateException("Repositório de transações não foi inicializado.");
+        }
+
+        TransacaoPix transacao = repositorioDeTransacoes.buscarPorId(transacaoId);
+        if (transacao == null || transacao.getStatus() != StatusTransacao.PENDENTE) {
+            return false;
+        } 
+
+        ContaBancaria origem = transacao.getOrigem();
+        ContaBancaria destino = transacao.getDestino();
+
+        if (origem == null || destino == null || origem.getSaldo() < transacao.getValor()) {
+            return false;
+        }
+
+        origem.debitar(transacao.getValor());
+        destino.creditar(transacao.getValor());
+        transacao.setStatus(StatusTransacao.CONCLUIDA);
+
+        repositorioDeContas.salvar(origem);
+        repositorioDeContas.salvar(destino);
+        repositorioDeTransacoes.salvar(transacao);
+
+        if (notificacaoControl != null) {
+            notificacaoControl.notificarUsuarioSobreTransacao(origem.getUsuarioId(), transacao);
+            notificacaoControl.notificarUsuarioSobreTransacao(destino.getUsuarioId(), transacao);
+        }
+
+        return true;
     }
 
     public void adicionarTransacaoAoHistorico(TransacaoPix transacao) {

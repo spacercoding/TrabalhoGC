@@ -1,9 +1,10 @@
 package com.trabalhogc.controllers;
 
+import com.trabalhogc.model.ContaBancaria;
+import com.trabalhogc.model.StatusConta;
+import com.trabalhogc.model.Usuario;
 import com.trabalhogc.reps.ContaBancariaRepository;
 import com.trabalhogc.reps.UsuarioRepository;
-import com.trabalhogc.model.ContaBancaria;
-import com.trabalhogc.model.Usuario;
 import java.util.UUID;
 
 public class ContaBancariaControl {
@@ -15,9 +16,23 @@ public class ContaBancariaControl {
         this.usuarioRepository = usuarioRepository;
     }
 
+    public ContaBancaria criarContaBancaria(UUID usuarioId, String agencia, String numero) {
+        if (agencia == null || agencia.isBlank() || numero == null || numero.isBlank()) {
+            throw new IllegalArgumentException("Agência e número são obrigatórios.");
+        }
+
+        Usuario usuario = usuarioRepository.buscarPorId(usuarioId);
+        if (usuario == null) {
+            throw new IllegalArgumentException("Usuário não encontrado. Não é possível criar a conta.");
+        }
+
+        ContaBancaria novaConta = new ContaBancaria(usuario, agencia, numero, null);
+        return contaRepository.salvar(novaConta);
+    }
+
     public ContaBancaria criarContaBancaria(UUID usuarioId, String agencia, String numero, String chavePix) {
         if (agencia == null || agencia.isBlank() || numero == null || numero.isBlank() || chavePix == null || chavePix.isBlank()) {
-            throw new IllegalArgumentException("Dados Invalidos são obrigatórios.");
+            throw new IllegalArgumentException("Dados inválidos são obrigatórios.");
         }
 
         Usuario usuario = usuarioRepository.buscarPorId(usuarioId);
@@ -29,7 +44,7 @@ public class ContaBancariaControl {
         return contaRepository.salvar(novaConta);
     }
 
-        public boolean removerContaBancaria(UUID contaId) {
+    public boolean removerContaBancaria(UUID contaId) {
         ContaBancaria conta = contaRepository.buscarPorId(contaId);
         
         if (conta == null) {
@@ -44,19 +59,58 @@ public class ContaBancariaControl {
         return true;
     }
 
+    public ContaBancaria atualizarDadosConta(UUID contaId, ContaBancaria dados) {
+        if (dados == null) {
+            throw new IllegalArgumentException("Dados não podem ser nulos.");
+        }
+        ContaBancaria conta = contaRepository.buscarPorId(contaId);
+        if (conta == null) {
+            throw new IllegalArgumentException("Conta não encontrada.");
+        }
+
+        if (dados.getNumero() != null && !dados.getNumero().isBlank()) {
+            conta.setNumero(dados.getNumero());
+        }
+        if (dados.getAgencia() != null && !dados.getAgencia().isBlank()) {
+            conta.setAgencia(dados.getAgencia());
+        }
+        if (dados.getStatus() != null) {
+            conta.setStatus(dados.getStatus());
+        }
+
+        contaRepository.salvar(conta);
+        return conta;
+    }
+
     public ContaBancaria atualizarDadosConta(UUID contaId, String numero, String agencia) {
         if (numero == null || numero.isBlank() || agencia == null || agencia.isBlank()) {
             throw new IllegalArgumentException("Dados inválidos. Tente novamente");
-
         }
 
         ContaBancaria conta = contaRepository.buscarPorId(contaId);
-
         conta.setAgencia(agencia);
         conta.setNumero(numero);
 
         contaRepository.salvar(conta);
         return conta;
+    }
+
+    public Double consultarSaldo(UUID contaId) {
+        ContaBancaria conta = contaRepository.buscarPorId(contaId);
+        if (conta == null) {
+            throw new IllegalArgumentException("Conta não encontrada.");
+        }
+        return conta.getSaldo();
+    }
+
+    public boolean bloquearContaPorFraude(UUID contaId) {
+        ContaBancaria conta = contaRepository.buscarPorId(contaId);
+        if (conta == null) {
+            return false;
+        }
+        conta.setStatus(StatusConta.BLOQUEADA);
+        contaRepository.salvar(conta);
+        return true;
     }
 
     public ContaBancaria buscarContaBancaria(UUID contaId) {

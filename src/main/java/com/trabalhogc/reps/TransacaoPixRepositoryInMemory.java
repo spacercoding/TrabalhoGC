@@ -34,7 +34,7 @@ public class TransacaoPixRepositoryInMemory implements TransacaoPixRepository {
         }
         return transacoes.values().stream()
                 .filter(t -> (t.getOrigem() != null && contaId.equals(t.getOrigem().getId())) ||
-                             (t.getDestino() != null && contaId.equals(t.getDestino().getId())))
+                        (t.getDestino() != null && contaId.equals(t.getDestino().getId())))
                 .collect(Collectors.toList());
     }
 
@@ -45,14 +45,21 @@ public class TransacaoPixRepositoryInMemory implements TransacaoPixRepository {
         }
         return transacoes.values().stream()
                 .filter(t -> (t.getOrigem() != null && usuarioId.equals(t.getOrigem().getUsuarioId())) ||
-                             (t.getDestino() != null && usuarioId.equals(t.getDestino().getUsuarioId())))
+                        (t.getDestino() != null && usuarioId.equals(t.getDestino().getUsuarioId())))
                 .collect(Collectors.toList());
     }
 
     @Override
     public List<TransacaoPix> buscarPorPeriodo(LocalDateTime inicio, LocalDateTime fim) {
-        // TODO: A ser implementado pelo colega (Funcionalidade: Filtrar Transações por Data)
-        return new ArrayList<>();
+        if (inicio == null || fim == null) {
+
+            return new ArrayList<>();
+        }
+        return transacoes.values().stream()
+                .filter(t -> t.getDataHora() != null &&
+                        !t.getDataHora().isBefore(inicio) &&
+                        !t.getDataHora().isAfter(fim))
+                .collect(Collectors.toList());
     }
 
     @Override

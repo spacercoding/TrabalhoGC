@@ -245,8 +245,6 @@ public class PixControl {
 
     public List<TransacaoPix> listarTodasTransacoes() {
         if (repositorioDeTransacoes == null) {
-            // TODO: A ser implementado pelo colega (Funcionalidade: Listar Todas as
-            // Transações)
             return new ArrayList<>();
         }
         List<TransacaoPix> todas = new ArrayList<>();

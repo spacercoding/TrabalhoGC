@@ -189,11 +189,8 @@ public class PixControl {
 
         TransacaoPix transacao = repositorioDeTransacoes.buscarPorId(transacaoId);
         if (transacao == null || transacao.getStatus() != StatusTransacao.PENDENTE) {
-            // TODO: A ser implementado pelo colega (Funcionalidade: Executar Transação PIX)
-            // Deve debitar da conta de origem, creditar na de destino, atualizar o status
-            // para CONCLUIDA e persistir.
             return false;
-        }
+        } 
 
         ContaBancaria origem = transacao.getOrigem();
         ContaBancaria destino = transacao.getDestino();

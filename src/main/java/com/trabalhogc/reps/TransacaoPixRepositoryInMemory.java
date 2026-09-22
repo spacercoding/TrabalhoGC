@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
 public class TransacaoPixRepositoryInMemory implements TransacaoPixRepository {
@@ -52,9 +53,9 @@ public class TransacaoPixRepositoryInMemory implements TransacaoPixRepository {
     @Override
     public List<TransacaoPix> buscarPorPeriodo(LocalDateTime inicio, LocalDateTime fim) {
         if (inicio == null || fim == null) {
-
             return new ArrayList<>();
         }
+
         return transacoes.values().stream()
                 .filter(t -> t.getDataHora() != null &&
                         !t.getDataHora().isBefore(inicio) &&

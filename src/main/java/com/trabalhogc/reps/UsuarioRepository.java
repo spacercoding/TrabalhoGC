@@ -8,4 +8,5 @@ public interface UsuarioRepository {
     Usuario buscarPorId(UUID id);
     Usuario buscarPorDocumento(String documento);
     void deletar(UUID id);
+    default java.util.List<Usuario> listarTodos() { return java.util.Collections.emptyList(); }
 }

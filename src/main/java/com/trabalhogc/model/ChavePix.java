@@ -1,5 +1,7 @@
 package com.trabalhogc.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -12,6 +14,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "tb_chave_pix")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class ChavePix {
 
     @Id
@@ -24,6 +27,7 @@ public class ChavePix {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "conta_id")
+    @JsonIgnore
     private ContaBancaria contaBancaria;
 
     public ChavePix() {
@@ -56,6 +60,7 @@ public class ChavePix {
         this.tipo = tipo;
     }
 
+    @JsonIgnore
     public ContaBancaria getContaBancaria() {
         return contaBancaria;
     }

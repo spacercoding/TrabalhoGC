@@ -14,7 +14,7 @@ public class TesteController {
         this.repository = repository;
     }
 
-    @GetMapping("/")
+    @GetMapping("/api/teste-db")
     public String inicio() {
 
         Teste teste = new Teste("Olá, PostgreSQL!");

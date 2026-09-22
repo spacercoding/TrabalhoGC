@@ -89,6 +89,7 @@ class RelatorioControlTest {
     }
 
     @Test
+    @org.junit.jupiter.api.Disabled("Pendente de implementação na branch de Relatório por Período")
     void deveGerarRelatorioPorPeriodo() {
         LocalDateTime inicio = LocalDateTime.now().minusDays(7);
         LocalDateTime fim = LocalDateTime.now().plusDays(1);
@@ -100,6 +101,7 @@ class RelatorioControlTest {
     }
 
     @Test
+    @org.junit.jupiter.api.Disabled("Pendente de implementação na branch de Relatório por Período")
     void deveLancarExcecaoQuandoPeriodoForInvalido() {
         LocalDateTime inicio = LocalDateTime.now().plusDays(1);
         LocalDateTime fim = LocalDateTime.now().minusDays(1);

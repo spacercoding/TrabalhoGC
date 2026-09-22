@@ -36,8 +36,12 @@ public class UsuarioRepositoryInMemory implements UsuarioRepository {
     @Override
     public void deletar(UUID id){
         buscarPorId(id);
-        
         repositorioDeDados.remove(id);
+    }
+
+    @Override
+    public java.util.List<Usuario> listarTodos() {
+        return new java.util.ArrayList<>(repositorioDeDados.values());
     }
 }
 

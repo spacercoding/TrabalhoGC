@@ -94,8 +94,19 @@ public class RelatorioControl {
     }
 
     public String gerarRelatorioPorPeriodo(LocalDateTime inicio, LocalDateTime fim) {
-        // TODO: A ser implementado pelo colega (Funcionalidade: Gerar Relatório de Transações por Período)
-        // Deve buscar as transações no período indicado e formatar o relatório.
-        return null;
+        if (inicio == null || fim == null) {
+            throw new IllegalArgumentException("Datas de início e fim não podem ser nulas.");
+        }
+        if (inicio.isAfter(fim)) {
+            throw new IllegalArgumentException("Data inicial não pode ser posterior à data final.");
+        }
+
+        List<TransacaoPix> transacoes = repositorioDeTransacoes.buscarPorPeriodo(inicio, fim);
+        StringBuilder sb = new StringBuilder();
+        sb.append("=== RELATÓRIO DE TRANSAÇÕES POR PERÍODO ===\n");
+        sb.append(String.format("Período: %s até %s\n", inicio.format(FORMATADOR), fim.format(FORMATADOR)));
+        sb.append("Total de transações encontradas: ").append(transacoes.size()).append("\n");
+        sb.append("===================================================\n");
+        return sb.toString();
     }
 }

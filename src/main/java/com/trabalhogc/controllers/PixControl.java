@@ -26,16 +26,16 @@ public class PixControl {
         this(repositorioDeContas, repositorioDeChaves, null, null);
     }
 
-    public PixControl(ContaBancariaRepository repositorioDeContas, 
-                      ChavePixRepository repositorioDeChaves, 
-                      TransacaoPixRepository repositorioDeTransacoes) {
+    public PixControl(ContaBancariaRepository repositorioDeContas,
+            ChavePixRepository repositorioDeChaves,
+            TransacaoPixRepository repositorioDeTransacoes) {
         this(repositorioDeContas, repositorioDeChaves, repositorioDeTransacoes, null);
     }
 
-    public PixControl(ContaBancariaRepository repositorioDeContas, 
-                      ChavePixRepository repositorioDeChaves, 
-                      TransacaoPixRepository repositorioDeTransacoes,
-                      NotificacaoControl notificacaoControl) {
+    public PixControl(ContaBancariaRepository repositorioDeContas,
+            ChavePixRepository repositorioDeChaves,
+            TransacaoPixRepository repositorioDeTransacoes,
+            NotificacaoControl notificacaoControl) {
         this.repositorioDeContas = repositorioDeContas;
         this.repositorioDeChaves = repositorioDeChaves;
         this.repositorioDeTransacoes = repositorioDeTransacoes;
@@ -127,8 +127,7 @@ public class PixControl {
                 && !tipo.equals("EMAIL")
                 && !tipo.equals("TELEFONE")) {
             throw new IllegalArgumentException(
-                    "Tipo de chave inválido. Use CPF, CNPJ, Email ou Telefone"
-            );
+                    "Tipo de chave inválido. Use CPF, CNPJ, Email ou Telefone");
         }
 
         ReciboPix novaChavePix = new ReciboPix(
@@ -136,8 +135,7 @@ public class PixControl {
                 valor,
                 tipo,
                 conta.getNumero(),
-                null
-        );
+                null);
 
         repositorioDeChaves.salvar(novaChavePix);
 
@@ -218,7 +216,8 @@ public class PixControl {
     }
 
     public void adicionarTransacaoAoHistorico(TransacaoPix transacao) {
-        // TODO: A ser implementado pelo colega (Funcionalidade: Adicionar Transação ao Histórico)
+        // TODO: A ser implementado pelo colega (Funcionalidade: Adicionar Transação ao
+        // Histórico)
     }
 
     public boolean cancelarTransacaoPendente(UUID transacaoId) {
@@ -242,13 +241,23 @@ public class PixControl {
     }
 
     public List<TransacaoPix> listarTodasTransacoes() {
-        // TODO: A ser implementado pelo colega (Funcionalidade: Listar Todas as Transações)
-        return new ArrayList<>();
+        if (repositorioDeTransacoes == null) {
+            return new ArrayList<>();
+        }
+        List<TransacaoPix> todas = new ArrayList<>();
+        todas.addAll(repositorioDeTransacoes.buscarPorStatus(StatusTransacao.PENDENTE));
+        todas.addAll(repositorioDeTransacoes.buscarPorStatus(StatusTransacao.CONCLUIDA));
+        todas.addAll(repositorioDeTransacoes.buscarPorStatus(StatusTransacao.CANCELADA));
+        return todas;
     }
 
     public List<TransacaoPix> filtrarTransacoesPorData(LocalDateTime inicio, LocalDateTime fim) {
-        // TODO: A ser implementado pelo colega (Funcionalidade: Filtrar Transações por Data)
-        return new ArrayList<>();
+        if (repositorioDeTransacoes == null) {
+            // TODO: A ser implementado pelo colega (Funcionalidade: Filtrar Transações por
+            // Data)
+            return new ArrayList<>();
+        }
+        return repositorioDeTransacoes.buscarPorPeriodo(inicio, fim);
     }
 
     public void transferirValor(ContaBancaria contaOrigem, ContaBancaria contaDestino, double quantidade) {
@@ -268,7 +277,8 @@ public class PixControl {
         contaOrigem.debitar(quantidade);
         receberValor(contaDestino, quantidade);
 
-        this.recibo = new ReciboPix(quantidade, contaDestino.getChavePix(), "chave_aleatoria", contaOrigem.getNumero(), contaDestino.getNumero());
+        this.recibo = new ReciboPix(quantidade, contaDestino.getChavePix(), "chave_aleatoria", contaOrigem.getNumero(),
+                contaDestino.getNumero());
     }
 
     public void receberValor(ContaBancaria contaDestino, double quantidade) {

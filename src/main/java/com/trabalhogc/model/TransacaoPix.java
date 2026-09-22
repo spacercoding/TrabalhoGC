@@ -1,15 +1,47 @@
 package com.trabalhogc.model;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+@Entity
+@Table(name = "tb_transacao_pix")
 public class TransacaoPix {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "conta_origem_id", nullable = false)
     private ContaBancaria origem;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "conta_destino_id", nullable = false)
     private ContaBancaria destino;
+
+    @Column(name = "valor", nullable = false)
     private Double valor;
+
+    @Column(name = "data_hora", nullable = false)
     private LocalDateTime dataHora;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
     private StatusTransacao status;
+
+    public TransacaoPix() {
+    }
 
     public TransacaoPix(ContaBancaria origem, ContaBancaria destino, Double valor) {
         if (origem == null) {
@@ -30,12 +62,6 @@ public class TransacaoPix {
         this.status = StatusTransacao.PENDENTE;
     }
 
-    /**
-     * Regra de negócio da entidade: apenas transações com status PENDENTE podem ser canceladas.
-     * Protege as invariantes de estado da transação, evitando vazamento de regra de negócio.
-     *
-     * @return true se a transação foi cancelada com sucesso; false caso contrário.
-     */
     public boolean cancelar() {
         if (this.status != StatusTransacao.PENDENTE) {
             return false;
@@ -48,20 +74,40 @@ public class TransacaoPix {
         return id;
     }
 
+    public void setId(UUID id) {
+        this.id = id;
+    }
+
     public ContaBancaria getOrigem() {
         return origem;
+    }
+
+    public void setOrigem(ContaBancaria origem) {
+        this.origem = origem;
     }
 
     public ContaBancaria getDestino() {
         return destino;
     }
 
+    public void setDestino(ContaBancaria destino) {
+        this.destino = destino;
+    }
+
     public Double getValor() {
         return valor;
     }
 
+    public void setValor(Double valor) {
+        this.valor = valor;
+    }
+
     public LocalDateTime getDataHora() {
         return dataHora;
+    }
+
+    public void setDataHora(LocalDateTime dataHora) {
+        this.dataHora = dataHora;
     }
 
     public StatusTransacao getStatus() {

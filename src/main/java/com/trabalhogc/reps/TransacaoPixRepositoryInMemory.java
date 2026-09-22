@@ -51,14 +51,8 @@ public class TransacaoPixRepositoryInMemory implements TransacaoPixRepository {
 
     @Override
     public List<TransacaoPix> buscarPorPeriodo(LocalDateTime inicio, LocalDateTime fim) {
-        if (inicio == null || fim == null) {
-            return new ArrayList<>();
-        }
-        return transacoes.values().stream()
-                .filter(t -> t.getDataHora() != null &&
-                             !t.getDataHora().isBefore(inicio) &&
-                             !t.getDataHora().isAfter(fim))
-                .collect(Collectors.toList());
+        // TODO: A ser implementado pelo colega (Funcionalidade: Filtrar Transações por Data)
+        return new ArrayList<>();
     }
 
     @Override

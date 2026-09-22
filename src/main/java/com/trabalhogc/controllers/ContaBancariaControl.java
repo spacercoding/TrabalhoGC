@@ -96,21 +96,15 @@ public class ContaBancariaControl {
     }
 
     public Double consultarSaldo(UUID contaId) {
-        ContaBancaria conta = contaRepository.buscarPorId(contaId);
-        if (conta == null) {
-            throw new IllegalArgumentException("Conta não encontrada.");
-        }
-        return conta.getSaldo();
+        // TODO: A ser implementado pelo colega (Funcionalidade: Consultar Saldo da Conta)
+        // Deve buscar a conta pelo ID no repositório e retornar o saldo atual.
+        return null;
     }
 
     public boolean bloquearContaPorFraude(UUID contaId) {
-        ContaBancaria conta = contaRepository.buscarPorId(contaId);
-        if (conta == null) {
-            return false;
-        }
-        conta.setStatus(StatusConta.BLOQUEADA);
-        contaRepository.salvar(conta);
-        return true;
+        // TODO: A ser implementado pelo colega (Funcionalidade: Bloquear Conta por Suspeita de Fraude)
+        // Deve alterar o status da conta para StatusConta.BLOQUEADA e persistir.
+        return false;
     }
 
     public ContaBancaria buscarContaBancaria(UUID contaId) {

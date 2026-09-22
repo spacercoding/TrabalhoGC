@@ -54,6 +54,9 @@ public class ContaBancariaRestController {
     public ResponseEntity<?> consultarSaldo(@PathVariable UUID id) {
         try {
             Double saldo = contaControl.consultarSaldo(id);
+            if (saldo == null) {
+                return ResponseEntity.badRequest().body(Map.of("erro", "Funcionalidade pendente de implementação pelo colega (Consultar Saldo)."));
+            }
             return ResponseEntity.ok(Map.of("saldo", saldo));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
@@ -96,7 +99,10 @@ public class ContaBancariaRestController {
     public ResponseEntity<?> bloquear(@PathVariable UUID id) {
         try {
             boolean bloqueada = contaControl.bloquearContaPorFraude(id);
-            return ResponseEntity.ok(Map.of("sucesso", bloqueada));
+            if (!bloqueada) {
+                return ResponseEntity.badRequest().body(Map.of("erro", "Funcionalidade pendente de implementação pelo colega (Bloquear Conta por Fraude).", "sucesso", false));
+            }
+            return ResponseEntity.ok(Map.of("sucesso", true, "mensagem", "Conta bloqueada com sucesso"));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
         }

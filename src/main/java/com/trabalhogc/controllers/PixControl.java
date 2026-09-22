@@ -182,39 +182,13 @@ public class PixControl {
     }
 
     public boolean executarTransacaoPix(UUID transacaoId) {
-        if (transacaoId == null) {
-            throw new IllegalArgumentException("ID da transação não pode ser nulo.");
-        }
-        if (repositorioDeTransacoes == null) {
-            throw new IllegalStateException("Repositório de transações não foi inicializado.");
-        }
+        // TODO: A ser implementado pelo colega (Funcionalidade: Executar Transação PIX)
+        // Deve debitar da conta de origem, creditar na de destino, atualizar o status para CONCLUIDA e persistir.
+        return false;
+    }
 
-        TransacaoPix transacao = repositorioDeTransacoes.buscarPorId(transacaoId);
-        if (transacao == null || transacao.getStatus() != StatusTransacao.PENDENTE) {
-            return false;
-        }
-
-        ContaBancaria origem = transacao.getOrigem();
-        ContaBancaria destino = transacao.getDestino();
-
-        if (origem == null || destino == null || origem.getSaldo() < transacao.getValor()) {
-            return false;
-        }
-
-        origem.debitar(transacao.getValor());
-        destino.creditar(transacao.getValor());
-        transacao.setStatus(StatusTransacao.CONCLUIDA);
-
-        repositorioDeContas.salvar(origem);
-        repositorioDeContas.salvar(destino);
-        repositorioDeTransacoes.salvar(transacao);
-
-        if (notificacaoControl != null) {
-            notificacaoControl.notificarUsuarioSobreTransacao(origem.getUsuarioId(), transacao);
-            notificacaoControl.notificarUsuarioSobreTransacao(destino.getUsuarioId(), transacao);
-        }
-
-        return true;
+    public void adicionarTransacaoAoHistorico(TransacaoPix transacao) {
+        // TODO: A ser implementado pelo colega (Funcionalidade: Adicionar Transação ao Histórico)
     }
 
     public boolean cancelarTransacaoPendente(UUID transacaoId) {
@@ -238,21 +212,13 @@ public class PixControl {
     }
 
     public List<TransacaoPix> listarTodasTransacoes() {
-        if (repositorioDeTransacoes == null) {
-            return new ArrayList<>();
-        }
-        List<TransacaoPix> todas = new ArrayList<>();
-        todas.addAll(repositorioDeTransacoes.buscarPorStatus(StatusTransacao.PENDENTE));
-        todas.addAll(repositorioDeTransacoes.buscarPorStatus(StatusTransacao.CONCLUIDA));
-        todas.addAll(repositorioDeTransacoes.buscarPorStatus(StatusTransacao.CANCELADA));
-        return todas;
+        // TODO: A ser implementado pelo colega (Funcionalidade: Listar Todas as Transações)
+        return new ArrayList<>();
     }
 
     public List<TransacaoPix> filtrarTransacoesPorData(LocalDateTime inicio, LocalDateTime fim) {
-        if (repositorioDeTransacoes == null) {
-            return new ArrayList<>();
-        }
-        return repositorioDeTransacoes.buscarPorPeriodo(inicio, fim);
+        // TODO: A ser implementado pelo colega (Funcionalidade: Filtrar Transações por Data)
+        return new ArrayList<>();
     }
 
     public void transferirValor(ContaBancaria contaOrigem, ContaBancaria contaDestino, double quantidade) {

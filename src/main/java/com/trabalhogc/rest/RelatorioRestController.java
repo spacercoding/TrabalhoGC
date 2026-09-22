@@ -41,6 +41,9 @@ public class RelatorioRestController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fim) {
         try {
             String relatorio = relatorioControl.gerarRelatorioPorPeriodo(inicio, fim);
+            if (relatorio == null) {
+                return ResponseEntity.badRequest().body(Map.of("erro", "Funcionalidade pendente de implementação pelo colega (Gerar Relatório por Período)."));
+            }
             return ResponseEntity.ok(Map.of("relatorio", relatorio));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));

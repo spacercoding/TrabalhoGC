@@ -17,13 +17,8 @@ public class NotificacaoControl {
     }
 
     public void notificarUsuarioSobreTransacao(UUID usuarioId, TransacaoPix transacao) {
-        String mensagem = String.format("Usuário %s: Transação de R$ %.2f com status %s.",
-                usuarioId,
-                transacao != null ? transacao.getValor() : 0.0,
-                transacao != null ? transacao.getStatus() : "DESCONHECIDO");
-        if (notificacaoBoundary != null) {
-            notificacaoBoundary.exibirNotificacaoApp(mensagem);
-        }
+        // TODO: A ser implementado pelo colega (Funcionalidade: Notificar Usuário sobre Transações)
+        // Deve formatar a mensagem da notificação e delegar para notificacaoBoundary.exibirNotificacaoApp(mensagem)
     }
 
     public NotificacaoBoundary getNotificacaoBoundary() {

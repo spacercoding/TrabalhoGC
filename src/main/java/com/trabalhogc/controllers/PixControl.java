@@ -253,8 +253,6 @@ public class PixControl {
 
     public List<TransacaoPix> filtrarTransacoesPorData(LocalDateTime inicio, LocalDateTime fim) {
         if (repositorioDeTransacoes == null) {
-            // TODO: A ser implementado pelo colega (Funcionalidade: Filtrar Transações por
-            // Data)
             return new ArrayList<>();
         }
         return repositorioDeTransacoes.buscarPorPeriodo(inicio, fim);

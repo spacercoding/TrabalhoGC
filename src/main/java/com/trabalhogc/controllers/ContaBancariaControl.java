@@ -103,6 +103,32 @@ public class ContaBancariaControl {
         return conta.getSaldo();
     }
 
+    public ContaBancaria creditar(UUID contaId, Double valor) {
+        if (valor == null || valor <= 0) {
+            throw new IllegalArgumentException("Valor do crédito deve ser positivo.");
+        }
+        ContaBancaria conta = contaRepository.buscarPorId(contaId);
+        if (conta == null) {
+            throw new IllegalArgumentException("Conta não encontrada.");
+        }
+        conta.creditar(valor);
+        contaRepository.salvar(conta);
+        return conta;
+    }
+
+    public ContaBancaria debitar(UUID contaId, Double valor) {
+        if (valor == null || valor <= 0) {
+            throw new IllegalArgumentException("Valor do débito deve ser positivo.");
+        }
+        ContaBancaria conta = contaRepository.buscarPorId(contaId);
+        if (conta == null) {
+            throw new IllegalArgumentException("Conta não encontrada.");
+        }
+        conta.debitar(valor);
+        contaRepository.salvar(conta);
+        return conta;
+    }
+
     public boolean bloquearContaPorFraude(UUID contaId) {
         ContaBancaria conta = contaRepository.buscarPorId(contaId);
         if (conta == null) {

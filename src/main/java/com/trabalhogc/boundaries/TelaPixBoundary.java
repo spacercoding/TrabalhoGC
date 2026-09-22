@@ -3,7 +3,7 @@ package com.trabalhogc.boundaries;
 import com.trabalhogc.controllers.PixControl;
 import com.trabalhogc.model.ContaBancaria;
 import com.trabalhogc.model.TransacaoPix;
-import com.trabalhogc.reps.ContaBancariaRepositoryInMemory;
+import com.trabalhogc.reps.ContaBancariaRepository;
 import java.util.List;
 import java.util.Scanner;
 
@@ -12,9 +12,9 @@ public class TelaPixBoundary {
     private final PixControl controlador;
     private final Scanner scanner;
     private ContaBancaria contaLogada;
-    private final ContaBancariaRepositoryInMemory repositorio;
+    private final ContaBancariaRepository repositorio;
 
-    public TelaPixBoundary(PixControl controlador, ContaBancariaRepositoryInMemory repositorio) {
+    public TelaPixBoundary(PixControl controlador, ContaBancariaRepository repositorio) {
         this.controlador = controlador;
         this.repositorio = repositorio;
         this.scanner = new Scanner(System.in);

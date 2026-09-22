@@ -51,7 +51,7 @@ public class ContaBancaria {
     @Column(name = "chave_pix")
     private String chavePix;
 
-    @OneToMany(mappedBy = "contaBancaria", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "contaBancaria", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "contaBancaria"})
     private List<ChavePix> chavesPix = new ArrayList<>();
 
@@ -61,7 +61,6 @@ public class ContaBancaria {
     }
 
     public ContaBancaria(UUID usuarioId, String agencia, String numero, String chavePix) {
-        this.id = UUID.randomUUID();
         this.usuarioId = usuarioId;
         this.agencia = agencia;
         this.numero = numero;
@@ -71,7 +70,6 @@ public class ContaBancaria {
     }
 
     public ContaBancaria(Usuario usuario, String agencia, String numero, String chavePix) {
-        this.id = UUID.randomUUID();
         this.usuario = usuario;
         this.usuarioId = usuario != null ? usuario.getId() : null;
         this.agencia = agencia;

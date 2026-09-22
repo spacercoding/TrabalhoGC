@@ -58,7 +58,6 @@ public class TransacaoPix {
             throw new IllegalArgumentException("Valor da transação deve ser positivo.");
         }
 
-        this.id = UUID.randomUUID();
         this.origem = origem;
         this.destino = destino;
         this.valor = valor;

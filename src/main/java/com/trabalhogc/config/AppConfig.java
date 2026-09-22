@@ -14,35 +14,45 @@ import com.trabalhogc.reps.TransacaoPixRepository;
 import com.trabalhogc.reps.TransacaoPixRepositoryInMemory;
 import com.trabalhogc.reps.UsuarioRepository;
 import com.trabalhogc.reps.UsuarioRepositoryInMemory;
+import com.trabalhogc.reps.jpa.ChavePixJpaRepository;
+import com.trabalhogc.reps.jpa.ChavePixRepositoryJpaImpl;
+import com.trabalhogc.reps.jpa.ContaBancariaJpaRepository;
+import com.trabalhogc.reps.jpa.ContaBancariaRepositoryJpaImpl;
+import com.trabalhogc.reps.jpa.TransacaoPixJpaRepository;
+import com.trabalhogc.reps.jpa.TransacaoPixRepositoryJpaImpl;
+import com.trabalhogc.reps.jpa.UsuarioJpaRepository;
+import com.trabalhogc.reps.jpa.UsuarioRepositoryJpaImpl;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 @Configuration
 public class AppConfig {
 
     @Bean
-    @ConditionalOnMissingBean
-    public UsuarioRepository usuarioRepository() {
-        return new UsuarioRepositoryInMemory();
+    @Primary
+    public UsuarioRepository usuarioRepository(UsuarioJpaRepository jpa) {
+        return new UsuarioRepositoryJpaImpl(jpa);
     }
 
     @Bean
-    @ConditionalOnMissingBean
-    public ContaBancariaRepository contaBancariaRepository() {
-        return new ContaBancariaRepositoryInMemory();
+    @Primary
+    public ContaBancariaRepository contaBancariaRepository(ContaBancariaJpaRepository jpa) {
+        return new ContaBancariaRepositoryJpaImpl(jpa);
     }
 
     @Bean
-    @ConditionalOnMissingBean
-    public ChavePixRepository chavePixRepository() {
-        return new ChavePixRepositoryImplementation();
+    @Primary
+    public ChavePixRepository chavePixRepository(ChavePixJpaRepository jpa) {
+        return new ChavePixRepositoryJpaImpl(jpa);
     }
 
     @Bean
-    @ConditionalOnMissingBean
-    public TransacaoPixRepository transacaoPixRepository() {
-        return new TransacaoPixRepositoryInMemory();
+    @Primary
+    public TransacaoPixRepository transacaoPixRepository(TransacaoPixJpaRepository jpa) {
+        return new TransacaoPixRepositoryJpaImpl(jpa);
     }
 
     @Bean

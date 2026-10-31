@@ -6,9 +6,11 @@ import com.trabalhogc.model.ContaBancaria;
 import com.trabalhogc.model.TipoChavePix;
 import com.trabalhogc.model.TransacaoPix;
 import com.trabalhogc.reps.ContaBancariaRepository;
+import com.trabalhogc.reps.ChavePixRepository;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,10 +31,13 @@ public class PixRestController {
 
     private final PixControl pixControl;
     private final ContaBancariaRepository contaRepository;
+    private final ChavePixRepository chaveRepository;
 
-    public PixRestController(PixControl pixControl, ContaBancariaRepository contaRepository) {
+    public PixRestController(PixControl pixControl, ContaBancariaRepository contaRepository,
+            ChavePixRepository chaveRepository) {
         this.pixControl = pixControl;
         this.contaRepository = contaRepository;
+        this.chaveRepository = chaveRepository;
     }
 
     @PostMapping("/chaves/gerar-aleatoria")
@@ -51,6 +56,19 @@ public class PixRestController {
             TipoChavePix tipo = TipoChavePix.valueOf(tipoStr.toUpperCase().trim());
             ChavePix chave = pixControl.associarChave(valor, tipo, contaId);
             return ResponseEntity.ok(chave);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+        }
+    }
+
+    @DeleteMapping("/chaves/{valor}")
+    public ResponseEntity<?> removerChave(@PathVariable String valor) {
+        try {
+            if (chaveRepository.buscarPorValor(valor) == null) {
+                return ResponseEntity.notFound().build();
+            }
+            chaveRepository.deletarPorValor(valor);
+            return ResponseEntity.ok(Map.of("sucesso", true));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
         }

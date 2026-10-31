@@ -40,6 +40,14 @@ public class UsuarioRepositoryJpaImpl implements UsuarioRepository {
     }
 
     @Override
+    public Usuario buscarPorEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return null;
+        }
+        return jpaRepository.findByEmailIgnoreCase(email).orElse(null);
+    }
+
+    @Override
     public void deletar(UUID id) {
         buscarPorId(id);
         jpaRepository.deleteById(id);

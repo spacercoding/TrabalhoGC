@@ -2,600 +2,473 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PixFlow | Sistema Financeiro & Transferências Pix</title>
-    <meta name="description" content="Plataforma de transferências Pix, gestão de contas bancárias, relatórios financeiros e notificações em tempo real.">
-    <!-- Google Fonts -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FinHub - Seu Banco Digital</title>
+    <!-- Fontes e Ícones -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Arquivo CSS Externo -->
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="app-container">
-        <!-- Sidebar Navigation -->
-        <aside class="sidebar">
-            <div class="brand">
-                <div class="brand-logo">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="url(#brand-grad)"/>
-                        <defs>
-                            <linearGradient id="brand-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-                                <stop stop-color="#10B981"/>
-                                <stop offset="1" stop-color="#06B6D4"/>
-                            </linearGradient>
-                        </defs>
-                    </svg>
-                </div>
-                <div class="brand-text">
-                    <h2>Pix<span>Flow</span></h2>
-                    <span class="brand-badge">PRO v2.0</span>
-                </div>
+
+<!-- ===== SEÇÃO DE AUTENTICAÇÃO ===== -->
+<div id="authSection" class="auth-container">
+    <div class="auth-box">
+        <h2><i class="fas fa-piggy-bank"></i> FinHub</h2>
+        
+        <!-- FORMULÁRIO DE LOGIN -->
+        <div id="loginForm">
+            <h4 style="text-align: center; font-size: 16px; margin-bottom: 24px; color: var(--text-light);">Acesse sua conta digital</h4>
+            <div class="form-group-custom">
+                <label class="form-label">E-mail</label>
+                <input type="email" id="loginEmail" class="form-control" placeholder="seu@email.com" required>
             </div>
-
-            <!-- Active Account Selector in Sidebar -->
-            <div class="account-selector-box">
-                <div class="selector-header">
-                    <span class="text-muted">Conta em Operação</span>
-                    <span class="badge-status-dot online"></span>
-                </div>
-                <select id="select-conta-ativa" class="custom-select" title="Selecione a conta ativa para operar">
-                    <option value="">Carregando contas...</option>
-                </select>
-                <div class="active-balance-pill">
-                    <span class="label">Saldo Disponível</span>
-                    <span id="label-saldo-ativo" class="balance-value">R$ 0,00</span>
-                </div>
+            <div class="form-group-custom">
+                <label class="form-label">Senha</label>
+                <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required>
             </div>
-
-            <nav class="nav-menu">
-                <button id="nav-pix" class="nav-item active" data-tab="tab-pix">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-                    </svg>
-                    <span>Área Pix</span>
-                    <span class="nav-glow"></span>
-                </button>
-                <button id="nav-contas" class="nav-item" data-tab="tab-contas">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="2" y="5" width="20" height="14" rx="2"/>
-                        <line x1="2" y1="10" x2="22" y2="10"/>
-                    </svg>
-                    <span>Contas Bancárias</span>
-                </button>
-                <button id="nav-usuarios" class="nav-item" data-tab="tab-usuarios">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                    </svg>
-                    <span>Usuários</span>
-                </button>
-                <button id="nav-relatorios" class="nav-item" data-tab="tab-relatorios">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="18" y1="20" x2="18" y2="10"/>
-                        <line x1="12" y1="20" x2="12" y2="4"/>
-                        <line x1="6" y1="20" x2="6" y2="14"/>
-                    </svg>
-                    <span>Relatórios</span>
-                </button>
-                <button id="nav-notificacoes" class="nav-item" data-tab="tab-notificacoes">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                    </svg>
-                    <span>Notificações Push</span>
-                    <span id="badge-notif-count" class="badge-count">0</span>
-                </button>
-            </nav>
-
-            <div class="sidebar-footer">
-                <div class="system-status">
-                    <span class="status-indicator"></span>
-                    <span>Backend Spring &amp; Pix Ativo</span>
-                </div>
+            <button class="btn-login" onclick="handleLogin()">Entrar na conta</button>
+            <div class="toggle-form">
+                Ainda não é cliente? <a onclick="toggleAuthForm()">Abra sua conta</a>
             </div>
-        </aside>
+        </div>
 
-        <!-- Main Content Area -->
-        <div class="main-wrapper">
-            <!-- Top Header -->
-            <header class="topbar">
-                <div class="topbar-left">
-                    <h1 id="page-title">Área Pix &amp; Transferências</h1>
-                    <p id="page-subtitle" class="text-muted">Inicie transferências instantâneas, cadastre chaves e acompanhe seu histórico.</p>
-                </div>
-                <div class="topbar-right">
-                    <button id="btn-quick-notify" class="btn btn-secondary btn-icon-only" title="Ver Notificações Rápidas">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                        </svg>
-                        <span id="header-notif-dot" class="notif-dot"></span>
-                    </button>
-                    <button id="btn-refresh-all" class="btn btn-secondary" title="Sincronizar dados">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polyline points="23 4 23 10 17 10"/>
-                            <polyline points="1 20 1 14 7 14"/>
-                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
-                        </svg>
-                        <span>Sincronizar</span>
-                    </button>
-                </div>
-            </header>
-
-            <!-- Views Container -->
-            <main class="content-container">
-                <!-- ================= TAB 1: ÁREA PIX ================= -->
-                <section id="tab-pix" class="tab-pane active">
-                    <div class="grid-2-col">
-                        <!-- Transfer Card -->
-                        <article class="card glass-card">
-                            <div class="card-header">
-                                <div class="header-icon icon-emerald">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <line x1="22" y1="2" x2="11" y2="13"/>
-                                        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3>Iniciar Transferência Pix</h3>
-                                    <p class="text-muted">Transfira saldo em segundos para qualquer chave cadastrada</p>
-                                </div>
-                            </div>
-                            <form id="form-transferir-pix" class="card-body">
-                                <div class="form-group">
-                                    <label for="input-pix-chave-destino">Chave Pix de Destino</label>
-                                    <div class="input-with-action">
-                                        <input type="text" id="input-pix-chave-destino" class="form-control" placeholder="CPF, E-mail, Telefone ou Aleatória" required>
-                                        <button type="button" id="btn-auto-fill-dest" class="btn-input-action" title="Usar chave rápida">Sugerir</button>
-                                    </div>
-                                    <small class="text-muted">Ex: bruno.santos@email.com</small>
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="input-pix-valor">Valor da Transferência (R$)</label>
-                                    <div class="currency-input-wrapper">
-                                        <span class="currency-symbol">R$</span>
-                                        <input type="number" step="0.01" min="0.01" id="input-pix-valor" class="form-control" placeholder="0,00" required>
-                                    </div>
-                                </div>
-
-                                <div class="quick-values">
-                                    <button type="button" class="btn-chip" data-val="50">R$ 50</button>
-                                    <button type="button" class="btn-chip" data-val="100">R$ 100</button>
-                                    <button type="button" class="btn-chip" data-val="250">R$ 250</button>
-                                    <button type="button" class="btn-chip" data-val="500">R$ 500</button>
-                                </div>
-
-                                <button type="submit" id="btn-iniciar-pix" class="btn btn-primary btn-block">
-                                    <span>Iniciar Transferência Pix</span>
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <line x1="5" y1="12" x2="19" y2="12"/>
-                                        <polyline points="12 5 19 12 12 19"/>
-                                    </svg>
-                                </button>
-                            </form>
-                        </article>
-
-                        <!-- Keys Management Card -->
-                        <article class="card glass-card">
-                            <div class="card-header">
-                                <div class="header-icon icon-cyan">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M21 2l-2 2m-1-1l-2 2m-1-1l-2 2M3 13l2-2 4 4 6-6 4 4 2-2"/>
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3>Gerenciador de Chaves Pix</h3>
-                                    <p class="text-muted">Gere chaves aleatórias ou associe chaves à conta ativa</p>
-                                </div>
-                            </div>
-                            <div class="card-body">
-                                <!-- Generate Random Key -->
-                                <div class="generator-box">
-                                    <label class="text-muted">Gerador de Chave Aleatória (32 caracteres)</label>
-                                    <div class="copy-field">
-                                        <input type="text" id="output-chave-aleatoria" class="form-control" readonly placeholder="Clique em Gerar para criar">
-                                        <button type="button" id="btn-gerar-chave-aleatoria" class="btn btn-secondary">Gerar</button>
-                                        <button type="button" id="btn-copiar-chave-aleatoria" class="btn btn-secondary btn-icon-only" title="Copiar Chave">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-                                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                                            </svg>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <hr class="card-divider">
-
-                                <!-- Associate Key Form -->
-                                <form id="form-associar-chave">
-                                    <div class="form-group">
-                                        <label for="select-tipo-chave">Tipo de Chave</label>
-                                        <select id="select-tipo-chave" class="form-control" required>
-                                            <option value="EMAIL">E-mail</option>
-                                            <option value="CPF">CPF</option>
-                                            <option value="CNPJ">CNPJ</option>
-                                            <option value="TELEFONE">Telefone</option>
-                                            <option value="ALEATORIA">Chave Aleatória</option>
-                                        </select>
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="input-valor-chave">Valor da Chave</label>
-                                        <input type="text" id="input-valor-chave" class="form-control" placeholder="Informe o valor da chave" required>
-                                    </div>
-                                    <button type="submit" id="btn-associar-chave" class="btn btn-outline-cyan btn-block">
-                                        Vincular Chave à Conta Atual
-                                    </button>
-                                </form>
-                            </div>
-                        </article>
-                    </div>
-
-                    <!-- Transactions History Table -->
-                    <article class="card glass-card mt-6">
-                        <div class="card-header flex-between">
-                            <div>
-                                <h3>Histórico de Transações Pix</h3>
-                                <p class="text-muted">Acompanhe todas as transferências e execute ou cancele transações pendentes</p>
-                            </div>
-                            <div class="filters-row">
-                                <button type="button" class="btn-filter active" data-filter="TODAS">Todas</button>
-                                <button type="button" class="btn-filter" data-filter="PENDENTE">Pendentes</button>
-                                <button type="button" class="btn-filter" data-filter="CONCLUIDA">Concluídas</button>
-                                <button type="button" class="btn-filter" data-filter="CANCELADA">Canceladas</button>
-                            </div>
-                        </div>
-                        <div class="table-responsive">
-                            <table class="custom-table" id="table-transacoes">
-                                <thead>
-                                    <tr>
-                                        <th>ID Transação</th>
-                                        <th>Data / Hora</th>
-                                        <th>Conta Origem</th>
-                                        <th>Conta Destino</th>
-                                        <th>Valor</th>
-                                        <th>Status</th>
-                                        <th class="text-right">Ações</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tbody-transacoes">
-                                    <tr>
-                                        <td colspan="7" class="text-center text-muted">Carregando transações...</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </article>
-                </section>
-
-                <!-- ================= TAB 2: CONTAS BANCÁRIAS ================= -->
-                <section id="tab-contas" class="tab-pane">
-                    <div class="grid-2-col">
-                        <!-- Form Criação de Conta -->
-                        <article class="card glass-card">
-                            <div class="card-header">
-                                <div class="header-icon icon-purple">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <rect x="2" y="5" width="20" height="14" rx="2"/>
-                                        <line x1="2" y1="10" x2="22" y2="10"/>
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3>Cadastrar Nova Conta</h3>
-                                    <p class="text-muted">Vincule uma conta bancária a um usuário já cadastrado</p>
-                                </div>
-                            </div>
-                            <form id="form-criar-conta" class="card-body">
-                                <div class="form-group">
-                                    <label for="select-conta-usuario">Titular da Conta (Usuário)</label>
-                                    <select id="select-conta-usuario" class="form-control" required>
-                                        <option value="">Carregando usuários...</option>
-                                    </select>
-                                </div>
-                                <div class="form-row">
-                                    <div class="form-group col-half">
-                                        <label for="input-conta-agencia">Agência</label>
-                                        <input type="text" id="input-conta-agencia" class="form-control" placeholder="0001" value="0001" required>
-                                    </div>
-                                    <div class="form-group col-half">
-                                        <label for="input-conta-numero">Número da Conta</label>
-                                        <input type="text" id="input-conta-numero" class="form-control" placeholder="30040-5" required>
-                                    </div>
-                                </div>
-                                <div class="form-group">
-                                    <label for="input-conta-chave-inicial">Chave Pix Inicial (Opcional)</label>
-                                    <input type="text" id="input-conta-chave-inicial" class="form-control" placeholder="Ex: chave@pix.com">
-                                </div>
-                                <button type="submit" id="btn-salvar-conta" class="btn btn-primary btn-block">
-                                    Criar Conta Bancária
-                                </button>
-                            </form>
-                        </article>
-
-                        <!-- Consulta de Saldo & Bloqueio por Fraude -->
-                        <article class="card glass-card">
-                            <div class="card-header">
-                                <div class="header-icon icon-amber">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3>Segurança &amp; Status da Conta</h3>
-                                    <p class="text-muted">Ações de consulta e bloqueio imediato contra fraudes</p>
-                                </div>
-                            </div>
-                            <div class="card-body">
-                                <div class="security-card">
-                                    <div class="security-info">
-                                        <span class="text-muted">Status da Conta Ativa</span>
-                                        <h4 id="label-conta-status" class="status-pill status-ativa">ATIVA</h4>
-                                    </div>
-                                    <p class="text-muted text-sm mt-2">
-                                        O bloqueio imediato de conta suspende transferências Pix e impede movimentações até liberação de segurança.
-                                    </p>
-                                    <div class="btn-group-row mt-4">
-                                        <button type="button" id="btn-bloquear-fraude" class="btn btn-danger">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                                <circle cx="12" cy="12" r="10"/>
-                                                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
-                                            </svg>
-                                            <span>Bloquear por Fraude</span>
-                                        </button>
-                                        <button type="button" id="btn-consultar-saldo-card" class="btn btn-secondary">
-                                            Consultar Saldo
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>
-                    </div>
-
-                    <!-- Lista de Contas Cadastradas -->
-                    <article class="card glass-card mt-6">
-                        <div class="card-header">
-                            <h3>Contas Bancárias no Sistema</h3>
-                            <p class="text-muted">Lista geral de contas cadastradas com agência, titular e saldo</p>
-                        </div>
-                        <div class="table-responsive">
-                            <table class="custom-table" id="table-contas">
-                                <thead>
-                                    <tr>
-                                        <th>ID da Conta</th>
-                                        <th>Agência</th>
-                                        <th>Número</th>
-                                        <th>Chave Pix</th>
-                                        <th>Saldo</th>
-                                        <th>Status</th>
-                                        <th class="text-right">Ações</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tbody-contas">
-                                    <tr>
-                                        <td colspan="7" class="text-center text-muted">Carregando contas...</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </article>
-                </section>
-
-                <!-- ================= TAB 3: USUÁRIOS ================= -->
-                <section id="tab-usuarios" class="tab-pane">
-                    <div class="grid-2-col">
-                        <!-- Formulário de Cadastro de Usuário -->
-                        <article class="card glass-card">
-                            <div class="card-header">
-                                <div class="header-icon icon-blue">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                                        <circle cx="8.5" cy="7" r="4"/>
-                                        <line x1="20" y1="8" x2="20" y2="14"/>
-                                        <line x1="23" y1="11" x2="17" y2="11"/>
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3 id="titulo-form-usuario">Cadastrar Novo Usuário</h3>
-                                    <p class="text-muted">Adicione clientes ao sistema PixFlow</p>
-                                </div>
-                            </div>
-                            <form id="form-cadastrar-usuario" class="card-body">
-                                <input type="hidden" id="input-usuario-id-edicao">
-                                <div class="form-group">
-                                    <label for="input-usuario-nome">Nome Completo</label>
-                                    <input type="text" id="input-usuario-nome" class="form-control" placeholder="Ex: Carlos Drummond" required>
-                                </div>
-                                <div class="form-group">
-                                    <label for="input-usuario-documento">Documento (CPF ou CNPJ)</label>
-                                    <input type="text" id="input-usuario-documento" class="form-control" placeholder="Apenas dígitos (11 dígitos para CPF)" required>
-                                </div>
-                                <div class="form-group">
-                                    <label for="input-usuario-email">E-mail</label>
-                                    <input type="email" id="input-usuario-email" class="form-control" placeholder="cliente@exemplo.com" required>
-                                </div>
-                                <div class="form-group">
-                                    <label for="input-usuario-telefone">Telefone</label>
-                                    <input type="tel" id="input-usuario-telefone" class="form-control" placeholder="(11) 98765-4321">
-                                </div>
-                                <div class="btn-group-row">
-                                    <button type="submit" id="btn-salvar-usuario" class="btn btn-primary flex-1">
-                                        Cadastrar Usuário
-                                    </button>
-                                    <button type="button" id="btn-cancelar-edicao-usuario" class="btn btn-secondary hidden">
-                                        Cancelar
-                                    </button>
-                                </div>
-                            </form>
-                        </article>
-
-                        <!-- Resumo e Estatísticas de Clientes -->
-                        <article class="card glass-card">
-                            <div class="card-header">
-                                <div class="header-icon icon-emerald">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                                        <circle cx="9" cy="7" r="4"/>
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3>Base de Clientes</h3>
-                                    <p class="text-muted">Total de usuários e movimentações</p>
-                                </div>
-                            </div>
-                            <div class="card-body stats-grid">
-                                <div class="stat-box">
-                                    <span class="stat-number" id="stat-total-usuarios">0</span>
-                                    <span class="stat-label">Usuários Cadastrados</span>
-                                </div>
-                                <div class="stat-box">
-                                    <span class="stat-number" id="stat-total-contas">0</span>
-                                    <span class="stat-label">Contas Vinculadas</span>
-                                </div>
-                            </div>
-                        </article>
-                    </div>
-
-                    <!-- Lista de Usuários -->
-                    <article class="card glass-card mt-6">
-                        <div class="card-header">
-                            <h3>Usuários Cadastrados</h3>
-                            <p class="text-muted">Gerencie os dados cadastrais e vincule novas contas</p>
-                        </div>
-                        <div class="table-responsive">
-                            <table class="custom-table" id="table-usuarios">
-                                <thead>
-                                    <tr>
-                                        <th>Nome</th>
-                                        <th>Documento</th>
-                                        <th>E-mail</th>
-                                        <th>Telefone</th>
-                                        <th>ID</th>
-                                        <th class="text-right">Ações</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tbody-usuarios">
-                                    <tr>
-                                        <td colspan="6" class="text-center text-muted">Carregando usuários...</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </article>
-                </section>
-
-                <!-- ================= TAB 4: RELATÓRIOS ================= -->
-                <section id="tab-relatorios" class="tab-pane">
-                    <div class="grid-2-col">
-                        <!-- Relatório por Usuário -->
-                        <article class="card glass-card">
-                            <div class="card-header">
-                                <div class="header-icon icon-cyan">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                                        <polyline points="14 2 14 8 20 8"/>
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3>Relatório por Usuário</h3>
-                                    <p class="text-muted">Extrato consolidado de envios (débitos) e recebimentos (créditos)</p>
-                                </div>
-                            </div>
-                            <div class="card-body">
-                                <div class="form-group">
-                                    <label for="select-relatorio-usuario">Selecione o Usuário</label>
-                                    <select id="select-relatorio-usuario" class="form-control">
-                                        <option value="">Carregando usuários...</option>
-                                    </select>
-                                </div>
-                                <button type="button" id="btn-gerar-relatorio-usuario" class="btn btn-primary btn-block">
-                                    Gerar Relatório de Usuário
-                                </button>
-                            </div>
-                        </article>
-
-                        <!-- Relatório por Período -->
-                        <article class="card glass-card">
-                            <div class="card-header">
-                                <div class="header-icon icon-purple">
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                                        <line x1="16" y1="2" x2="16" y2="6"/>
-                                        <line x1="8" y1="2" x2="8" y2="6"/>
-                                        <line x1="3" y1="10" x2="21" y2="10"/>
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3>Relatório por Período</h3>
-                                    <p class="text-muted">Consolidado de movimentações entre datas específicas</p>
-                                </div>
-                            </div>
-                            <div class="card-body">
-                                <div class="form-row">
-                                    <div class="form-group col-half">
-                                        <label for="input-periodo-inicio">Data / Hora Inicial</label>
-                                        <input type="datetime-local" id="input-periodo-inicio" class="form-control">
-                                    </div>
-                                    <div class="form-group col-half">
-                                        <label for="input-periodo-fim">Data / Hora Final</label>
-                                        <input type="datetime-local" id="input-periodo-fim" class="form-control">
-                                    </div>
-                                </div>
-                                <button type="button" id="btn-gerar-relatorio-periodo" class="btn btn-outline-cyan btn-block">
-                                    Gerar Relatório por Período
-                                </button>
-                            </div>
-                        </article>
-                    </div>
-
-                    <!-- Visualizador do Relatório Formatado -->
-                    <article class="card glass-card mt-6">
-                        <div class="card-header flex-between">
-                            <div>
-                                <h3>Resultado do Relatório</h3>
-                                <p class="text-muted">Visualização do relatório emitido pelo RelatorioControl</p>
-                            </div>
-                            <button type="button" id="btn-imprimir-relatorio" class="btn btn-secondary" title="Imprimir ou Salvar">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <polyline points="6 9 6 2 18 2 18 9"/>
-                                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-                                    <rect x="6" y="14" width="12" height="8"/>
-                                </svg>
-                                <span>Imprimir</span>
-                            </button>
-                        </div>
-                        <div class="card-body">
-                            <pre id="output-relatorio" class="terminal-report">Selecione os parâmetros acima e clique em "Gerar Relatório" para visualizar.</pre>
-                        </div>
-                    </article>
-                </section>
-
-                <!-- ================= TAB 5: NOTIFICAÇÕES ================= -->
-                <section id="tab-notificacoes" class="tab-pane">
-                    <article class="card glass-card">
-                        <div class="card-header flex-between">
-                            <div>
-                                <h3>Central de Notificações Push</h3>
-                                <p class="text-muted">Histórico de notificações enviadas aos usuários via NotificacaoBoundary</p>
-                            </div>
-                            <button type="button" id="btn-limpar-notificacoes" class="btn btn-secondary btn-sm">Limpar Tela</button>
-                        </div>
-                        <div class="card-body">
-                            <div id="lista-notificacoes" class="notifications-feed">
-                                <div class="empty-state text-muted">Nenhuma notificação registrada até o momento.</div>
-                            </div>
-                        </div>
-                    </article>
-                </section>
-            </main>
+        <!-- FORMULÁRIO DE CADASTRO -->
+        <div id="registerForm" style="display: none;">
+            <h4 style="text-align: center; font-size: 16px; margin-bottom: 24px; color: var(--text-light);">Abra sua conta gratuita</h4>
+            <div class="form-group-custom">
+                <input type="text" id="registerName" class="form-control" placeholder="Nome completo" required>
+            </div>
+            <div class="form-group-custom">
+                <input type="email" id="registerEmail" class="form-control" placeholder="E-mail" required>
+            </div>
+            <div class="form-group-custom">
+                <input type="text" id="registerCpf" class="form-control" placeholder="CPF (000.000.000-00)" required>
+            </div>
+            <div class="form-group-custom">
+                <input type="password" id="registerPassword" class="form-control" placeholder="Crie uma senha" required>
+            </div>
+            <div class="form-group-custom">
+                <input type="password" id="registerPasswordConfirm" class="form-control" placeholder="Confirme a senha" required>
+            </div>
+            <button class="btn-login" onclick="handleRegister()">Criar conta</button>
+            <div class="toggle-form">
+                Já é cliente? <a onclick="toggleAuthForm()">Faça login</a>
+            </div>
         </div>
     </div>
+</div>
 
-    <!-- Floating Toast Container for Real-Time Push Alerts -->
-    <div id="toast-container" class="toast-stack"></div>
+<!-- ===== APLICATIVO PRINCIPAL ===== -->
+<div id="appContainer" class="app-container">
+    
+    <!-- NAVBAR TOP (Desktop) -->
+    <nav class="navbar-main">
+        <a href="#" class="navbar-brand-custom">
+            <i class="fas fa-piggy-bank"></i>
+            <span>FinHub</span>
+        </a>
+        <ul class="nav-menu">
+            <li><a class="nav-link active" onclick="navigateTo('home')"><i class="fas fa-home"></i> Início</a></li>
+            <li><a class="nav-link" onclick="navigateTo('pix')"><i class="fab fa-pix"></i> Área Pix</a></li>
+            <li><a class="nav-link" onclick="navigateTo('history')"><i class="fas fa-list-ul"></i> Extrato</a></li>
+        </ul>
+        <button class="nav-profile-button" type="button" onclick="navigateTo('account')">
+            <i class="fas fa-user"></i>
+            <span>Perfil</span>
+        </button>
+    </nav>
 
-    <script src="js/app.js"></script>
+    <!-- BOTTOM NAV (Mobile) -->
+    <div class="bottom-nav">
+        <a class="bottom-nav-item active" onclick="navigateTo('home')">
+            <i class="fas fa-home"></i>
+            <span>Início</span>
+        </a>
+        <a class="bottom-nav-item" onclick="navigateTo('pix')">
+            <i class="fab fa-pix"></i>
+            <span>Pix</span>
+        </a>
+        <a class="bottom-nav-item" onclick="navigateTo('history')">
+            <i class="fas fa-list-ul"></i>
+            <span>Extrato</span>
+        </a>
+        <a class="bottom-nav-item" onclick="navigateTo('account')">
+            <i class="fas fa-user"></i>
+            <span>Perfil</span>
+        </a>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- ===== PÁGINA HOME ===== -->
+        <div id="homePage" class="page active">
+            
+            <h2 id="saudacaoUsuario" class="user-greeting">Olá!</h2>
+
+            <!-- Card de Saldo -->
+            <div class="saldo-card">
+                <div class="saldo-header">
+                    <div class="saldo-label">Saldo em conta</div>
+                    <i class="fas fa-eye" style="cursor: pointer; opacity: 0.7;"></i>
+                </div>
+                <div class="saldo-valor" id="saldoDisplay">R$ 0,00</div>
+                <div class="saldo-info">
+                    <div class="saldo-info-item">
+                        <span>Agência</span>
+                        <strong>0001</strong>
+                    </div>
+                    <div class="saldo-info-item">
+                        <span>Conta</span>
+                        <strong id="numeroContaDisplay">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botões de Ação -->
+            <div class="action-buttons">
+                <a class="btn-action" onclick="openModal('enviarPixModal')">
+                    <div class="btn-action-icon"><i class="fab fa-pix"></i></div>
+                    <span>Pix</span>
+                </a>
+                <a class="btn-action" onclick="openModal('receberPixModal')">
+                    <div class="btn-action-icon"><i class="fas fa-qrcode"></i></div>
+                    <span>Chaves</span>
+                </a>
+                <a class="btn-action" onclick="navigateTo('history')">
+                    <div class="btn-action-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+                    <span>Extrato</span>
+                </a>
+                <a class="btn-action" onclick="navigateTo('account')">
+                    <div class="btn-action-icon"><i class="fas fa-sliders-h"></i></div>
+                    <span>Ajustes</span>
+                </a>
+            </div>
+
+            <!-- Chaves Pix -->
+            
+
+            <!-- Últimas Transações -->
+            <div class="card-custom">
+                <div class="card-header-custom">
+                    <h4 class="section-title" style="margin: 0;">Últimas movimentações</h4>
+                </div>
+                <div class="card-body-custom" id="ultimasTransacoes" style="padding: 0 24px;">
+                    <!-- Preenchido via JS -->
+                </div>
+                <div style="padding: 16px 24px; text-align: center; border-top: 1px solid var(--border-color);">
+                    <a href="#" onclick="navigateTo('history')" style="color: var(--primary-color); font-weight: 600; text-decoration: none; font-size: 14px;">Ver extrato completo</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== PÁGINA PIX ===== -->
+        <div id="pixPage" class="page">
+            <h2 class="user-greeting">Área Pix</h2>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card-custom">
+                        <div class="card-header-custom">
+                            <h4 class="section-title" style="margin: 0;"><i class="fab fa-pix" style="color: var(--success-green);"></i> Enviar Pix</h4>
+                        </div>
+                        <div class="card-body-custom">
+                            <div class="form-group-custom">
+                                <label class="form-label">Qual a chave Pix?</label>
+                                <input type="text" id="pixChaveDestino" class="form-input" placeholder="CPF, E-mail, Celular ou Aleatória">
+                                <div class="form-error" id="pixChaveError"></div>
+                            </div>
+                            <button class="btn-primary-custom" onclick="validarChavePix()">Avançar</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ===== PÁGINA HISTÓRICO ===== -->
+        <div id="historyPage" class="page">
+            <div class="page-heading">
+                <button class="back-home-button" type="button" onclick="navigateTo('home')" title="Voltar para início" aria-label="Voltar para início">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <h2 class="user-greeting">Extrato da Conta</h2>
+            </div>
+            <div class="card-custom">
+                <div class="card-body-custom">
+                    <div class="row mb-4">
+                        <div class="col-md-4 mb-3 mb-md-0">
+                            <label class="form-label">Período inicial</label>
+                            <input type="date" id="filterDataInicio" class="form-input">
+                        </div>
+                        <div class="col-md-4 mb-3 mb-md-0">
+                            <label class="form-label">Período final</label>
+                            <input type="date" id="filterDataFim" class="form-input">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo de transação</label>
+                            <select id="filterTipo" class="form-input">
+                                <option value="">Tudo</option>
+                                <option value="sent">Saídas</option>
+                                <option value="received">Entradas</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn-secondary-custom" style="margin-bottom: 24px;" onclick="aplicarFiltros()">Aplicar filtros</button>
+                    
+                    <div id="historicoTransacoes"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== PÁGINA CONTA ===== -->
+        <div id="accountPage" class="page">
+            <div class="page-heading">
+                <button class="back-home-button" type="button" onclick="navigateTo('home')" title="Voltar para início" aria-label="Voltar para início">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <h2 class="user-greeting">Meu Perfil</h2>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card-custom mb-4">
+                        <div class="card-header-custom">
+                            <h4 class="section-title" style="margin: 0;">Dados Cadastrais</h4>
+                        </div>
+                        <div class="card-body-custom">
+                            <div class="form-group-custom">
+                                <label class="form-label">Nome Completo</label>
+                                <input type="text" id="accountName" class="form-input" readonly style="background: var(--bg-color); color: var(--text-light);">
+                            </div>
+                            <div class="form-group-custom">
+                                <label class="form-label">E-mail</label>
+                                <input type="email" id="accountEmail" class="form-input" readonly style="background: var(--bg-color); color: var(--text-light);">
+                            </div>
+                            <div class="form-group-custom">
+                                <label class="form-label">CPF</label>
+                                <input type="text" id="accountCpf" class="form-input" readonly style="background: var(--bg-color); color: var(--text-light);">
+                            </div>
+                            <button class="btn-secondary-custom" onclick="openModal('editarContaModal')">Editar dados</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card-custom mb-4">
+                        <div class="card-header-custom">
+                            <h4 class="section-title" style="margin: 0;">Segurança</h4>
+                        </div>
+                        <div class="card-body-custom">
+                            <button class="btn-secondary-custom mb-3" onclick="openModal('alterarSenhaModal')"><i class="fas fa-lock"></i> Alterar senha </button>
+                            <button class="btn-danger-custom" onclick="if(confirm('Tem certeza que deseja encerrar sua conta FinHub? Esta ação é irreversível.')) { deletarConta(); }"><i class="fas fa-user-times"></i> Encerrar conta</button>
+                            
+                        </div>
+                    </div>
+                    
+                    <div class="card-custom">
+                        <div class="card-header-custom">
+                            <h4 class="section-title" style="margin: 0;">Relatórios</h4>
+                        </div>
+                        <div class="card-body-custom">
+                            <div class="form-group-custom">
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                    <div>
+                                        <label class="form-label">Início</label>
+                                        <input type="date" id="relatorioDataInicio" class="form-input">
+                                    </div>
+                                    <div>
+                                        <label class="form-label">Fim</label>
+                                        <input type="date" id="relatorioDataFim" class="form-input">
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="btn-primary-custom" onclick="gerarRelatorio()">Gerar Resumo</button>
+                            <button class="logout-btn profile-logout-button" type="button" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
+                            <div id="relatorioResultado" style="margin-top: 20px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- ===== MODAIS ===== -->
+<!-- Modal Enviar Pix -->
+<div id="enviarPixModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Transferir via Pix</h3>
+            <button class="modal-close" onclick="closeModal('enviarPixModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div id="enviarPixStep1">
+                <div class="form-group-custom">
+                    <label class="form-label">Qual a chave Pix?</label>
+                    <input type="text" id="enviarPixChave" class="form-input" placeholder="CPF, E-mail, Celular...">
+                    <div class="form-error" id="enviarPixChaveError"></div>
+                </div>
+            </div>
+            <div id="enviarPixStep2" style="display: none;">
+                <div style="background: var(--bg-color); padding: 16px; border-radius: var(--radius-sm); margin-bottom: 20px;">
+                    <p style="font-size: 13px; color: var(--text-light); margin-bottom: 4px;">Pagando para</p>
+                    <strong id="enviarPixDestinatario" style="font-size: 16px; color: var(--text-dark); display: block;">-</strong>
+                    <span id="enviarPixChaveDisplay" style="font-size: 13px; color: var(--text-light);"></span>
+                </div>
+                <div class="form-group-custom">
+                    <label class="form-label">Qual o valor?</label>
+                    <input type="number" id="enviarPixValor" class="form-input" placeholder="R$ 0,00" min="0.01" step="0.01" style="font-size: 24px; font-weight: bold; padding: 20px;">
+                    <div class="form-error" id="enviarPixValorError"></div>
+                </div>
+                <div class="form-group-custom">
+                    <label class="form-label">Mensagem (opcional)</label>
+                    <input type="text" id="enviarPixDescricao" class="form-input" placeholder="Escreva uma mensagem...">
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary-custom" onclick="closeModal('enviarPixModal')">Cancelar</button>
+            <button class="btn-primary-custom" id="enviarPixProximo" onclick="enviarPixProximo()">Continuar</button>
+            <button class="btn-primary-custom" id="enviarPixConfirmar" style="display: none;" onclick="confirmarEnviarPix()">Transferir</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Receber Pix -->
+<div id="receberPixModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Chaves Pix</h3>
+            <button class="modal-close" onclick="closeModal('receberPixModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group-custom">
+                <label class="form-label">Valor da cobrança (opcional)</label>
+                <input type="number" id="receberPixValor" class="form-input" placeholder="R$ 0,00" min="0.01" step="0.01">
+            </div>
+            <div class="pix-key-preview">
+                <div style="font-size: 13px; font-weight: 600; color: var(--text-dark); margin-bottom: 12px;">Suas chaves cadastradas</div>
+                <div id="receberPixChaves" style="display: grid; gap: 8px;"></div>
+            </div>
+            <section class="pix-key-manager" aria-label="Gerenciamento de chaves Pix">
+                <div class="pix-key-manager-header">
+                    <div>
+                        <h4 class="section-title">Minhas chaves Pix</h4>
+                        <p class="pix-key-helper">Cadastre e gerencie suas chaves.</p>
+                    </div>
+                    <button class="btn-secondary-custom pix-key-add-button" type="button" onclick="openModal('gerarChavePixModal')">
+                        <i class="fas fa-plus"></i>
+                        <span>Cadastrar chave</span>
+                    </button>
+                </div>
+                <div id="minhasChavesPix" class="pix-key-list"></div>
+            </section>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-primary-custom" onclick="closeModal('receberPixModal')">Concluir</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Gerar Chave Pix -->
+<div id="gerarChavePixModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Registrar Chave Pix</h3>
+            <button class="modal-close" onclick="closeModal('gerarChavePixModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group-custom">
+                <label class="form-label">Tipo de chave</label>
+                <select id="tipoChavePix" class="form-input">
+                    <option value="cpf">CPF</option>
+                    <option value="telefone">Celular</option>
+                    <option value="email">E-mail</option>
+                    <option value="aleatoria">Chave Aleatória</option>
+                </select>
+            </div>
+            <div class="form-group-custom" id="chavePixInput">
+                <label class="form-label">Dado da chave</label>
+                <input type="text" id="valorChavePix" class="form-input" placeholder="Digite a chave">
+                <div class="form-error" id="chavePixError"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary-custom" onclick="closeModal('gerarChavePixModal')">Cancelar</button>
+            <button class="btn-primary-custom" onclick="gerarChavePix()">Registrar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editar Conta -->
+<div id="editarContaModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Editar Dados</h3>
+            <button class="modal-close" onclick="closeModal('editarContaModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group-custom">
+                <label class="form-label">Nome de preferência</label>
+                <input type="text" id="editarNome" class="form-input">
+                <div class="form-error" id="editarNomeError"></div>
+            </div>
+            <div class="form-group-custom">
+                <label class="form-label">E-mail</label>
+                <input type="email" id="editarEmail" class="form-input">
+                <div class="form-error" id="editarEmailError"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary-custom" onclick="closeModal('editarContaModal')">Cancelar</button>
+            <button class="btn-primary-custom" onclick="salvarEditarConta()">Salvar alterações</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Alterar Senha -->
+<div id="alterarSenhaModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Alterar Senha</h3>
+            <button class="modal-close" onclick="closeModal('alterarSenhaModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group-custom">
+                <label class="form-label">Senha atual</label>
+                <input type="password" id="senhaAtual" class="form-input">
+                <div class="form-error" id="senhaAtualError"></div>
+            </div>
+            <div class="form-group-custom">
+                <label class="form-label">Nova senha</label>
+                <input type="password" id="novaSenha" class="form-input">
+                <div class="form-error" id="novaSenhaError"></div>
+            </div>
+            <div class="form-group-custom">
+                <label class="form-label">Confirmar nova senha</label>
+                <input type="password" id="confirmarNovaSenha" class="form-input">
+                <div class="form-error" id="confirmarNovaSenhaError"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary-custom" onclick="closeModal('alterarSenhaModal')">Cancelar</button>
+            <button class="btn-primary-custom" onclick="salvarAlterarSenha()">Atualizar senha</button>
+        </div>
+    </div>
+</div>
+
+<!-- Notificação -->
+<div id="notification" class="notification">
+    <i class="fas fa-check-circle notification-icon"></i>
+    <div id="notificationText"></div>
+</div>
+
+<!-- Arquivo JavaScript Externo -->
+<script src="app.js"></script>
 </body>
 </html>

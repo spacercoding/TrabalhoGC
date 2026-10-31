@@ -10,12 +10,16 @@ import com.trabalhogc.reps.ChavePixRepository;
 import com.trabalhogc.reps.ContaBancariaRepository;
 import com.trabalhogc.reps.TransacaoPixRepository;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 
 public class PixControl {
+    private static final double LIMITE_TRANSFERENCIA_NOTURNA = 2000.0;
+    private static final LocalTime INICIO_HORARIO_NOTURNO = LocalTime.of(22, 0);
+    private static final LocalTime FIM_HORARIO_NOTURNO = LocalTime.of(6, 0);
     private ContaBancariaRepository repositorioDeContas;
     private ChavePixRepository repositorioDeChaves;
     private TransacaoPixRepository repositorioDeTransacoes;
@@ -159,6 +163,7 @@ public class PixControl {
         if (chaveDestino == null || chaveDestino.isBlank()) {
             throw new IllegalArgumentException("Chave de destino não pode ser nula ou vazia.");
         }
+        validarLimiteNoturno(valor);
 
         ChavePix chave = repositorioDeChaves.buscarPorValor(chaveDestino);
         ContaBancaria contaDestino = chave != null ? chave.getContaBancaria() : null;
@@ -181,6 +186,7 @@ public class PixControl {
         if (repositorioDeTransacoes == null) {
             throw new IllegalStateException("Repositório de transações não foi inicializado.");
         }
+        validarLimiteNoturno(valor);
         TransacaoPix transacao = new TransacaoPix(contaOrigem, contaDestino, valor);
         adicionarTransacaoAoHistorico(transacao);
         return transacao;
@@ -198,6 +204,7 @@ public class PixControl {
         if (transacao == null || transacao.getStatus() != StatusTransacao.PENDENTE) {
             return false;
         } 
+        validarLimiteNoturno(transacao.getValor());
 
         ContaBancaria origem = transacao.getOrigem();
         ContaBancaria destino = transacao.getDestino();
@@ -220,6 +227,16 @@ public class PixControl {
         }
 
         return true;
+    }
+
+    private void validarLimiteNoturno(Double valor) {
+        LocalTime agora = LocalTime.now();
+        boolean horarioNoturno = !agora.isBefore(INICIO_HORARIO_NOTURNO)
+                || agora.isBefore(FIM_HORARIO_NOTURNO);
+        if (horarioNoturno && valor != null && valor > LIMITE_TRANSFERENCIA_NOTURNA) {
+            throw new IllegalArgumentException(
+                    "Após as 22:00, transferências acima de R$ 2.000,00 não são permitidas.");
+        }
     }
 
     public void adicionarTransacaoAoHistorico(TransacaoPix transacao) {

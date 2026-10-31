@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -53,12 +54,25 @@ public class UsuarioRestController {
             String documento = payload.get("documento");
             String email = payload.get("email");
             String telefone = payload.get("telefone");
+            String senha = payload.get("senha");
 
-            Usuario novo = usuarioControl.cadastrarUsuario(nome, documento, email, telefone);
+            Usuario novo = usuarioControl.cadastrarUsuario(nome, documento, email, telefone, senha);
             return ResponseEntity.ok(novo);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
         }
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody Map<String, String> payload) {
+        String email = payload.get("email");
+        String senha = payload.get("senha");
+        Usuario usuario = usuarioRepository.buscarPorEmail(email);
+
+        if (usuario == null || usuario.getSenha() == null || !usuario.getSenha().equals(senha)) {
+            return ResponseEntity.status(401).body(Map.of("erro", "Email ou senha incorretos"));
+        }
+        return ResponseEntity.ok(usuario);
     }
 
     @PutMapping("/{id}")
@@ -72,6 +86,16 @@ public class UsuarioRestController {
 
             Usuario atualizado = usuarioControl.atualizarDadosUsuario(id, dados);
             return ResponseEntity.ok(atualizado);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+        }
+    }
+
+    @PatchMapping("/{id}/senha")
+    public ResponseEntity<?> alterarSenha(@PathVariable UUID id, @RequestBody Map<String, String> payload) {
+        try {
+            usuarioControl.alterarSenha(id, payload.get("senhaAtual"), payload.get("novaSenha"));
+            return ResponseEntity.ok(Map.of("sucesso", true));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
         }

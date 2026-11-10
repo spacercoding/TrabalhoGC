@@ -230,6 +230,13 @@ public class PixControl {
         return true;
     }
 
+    public TransacaoPix buscarTransacaoPorId(UUID transacaoId) {
+        if (repositorioDeTransacoes == null || transacaoId == null) {
+            return null;
+        }
+        return repositorioDeTransacoes.buscarPorId(transacaoId);
+    }
+
     private void validarLimiteNoturno(Double valor) {
         LocalTime agora = LocalTime.now(ZoneId.of("America/Sao_Paulo"));
         boolean horarioNoturno = !agora.isBefore(INICIO_HORARIO_NOTURNO)

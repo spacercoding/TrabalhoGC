@@ -657,6 +657,63 @@ async function carregarHistorico() {
   } catch (error) {
     showNotification("Erro ao carregar histórico", "error");
   }
+  await carregarHistoricoAtividades();
+}
+
+async function carregarHistoricoAtividades() {
+  const container = document.getElementById("historicoAtividades");
+  if (!container || !usuarioLogado?.id) return;
+
+  container.textContent = "Carregando atividades...";
+  try {
+    const response = await apiFetch(
+      `/api/historico/usuario/${encodeURIComponent(usuarioLogado.id)}`,
+    );
+    if (!response.ok) throw new Error("Não foi possível consultar o histórico");
+
+    const atividades = await response.json();
+    container.replaceChildren();
+    if (atividades.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state-text";
+      empty.textContent = "Nenhum login ou atividade registrada ainda.";
+      container.appendChild(empty);
+      return;
+    }
+
+    const nomesAtividade = {
+      LOGIN: "Login",
+      LOGIN_FALHOU: "Tentativa de login",
+      CADASTRO: "Cadastro",
+      DADOS_ATUALIZADOS: "Dados atualizados",
+      SENHA_ALTERADA: "Senha alterada",
+      CONTA_ENCERRADA: "Conta encerrada",
+      PIX_INICIADO: "Pix iniciado",
+      PIX_CONCLUIDO: "Pix concluído",
+      PIX_RECEBIDO: "Pix recebido",
+      PIX_CANCELADO: "Pix cancelado",
+    };
+
+    atividades.forEach((atividade) => {
+      const item = document.createElement("article");
+      item.className = "activity-history-item";
+
+      const titulo = document.createElement("strong");
+      titulo.textContent = nomesAtividade[atividade.tipo] || atividade.tipo;
+      const descricao = document.createElement("p");
+      descricao.textContent = atividade.descricao;
+      const data = document.createElement("time");
+      data.dateTime = atividade.dataHora;
+      data.textContent = atividade.dataHora
+        ? new Date(atividade.dataHora).toLocaleString("pt-BR")
+        : "Data indisponível";
+
+      item.append(titulo, descricao, data);
+      container.appendChild(item);
+    });
+  } catch (error) {
+    container.textContent = "Não foi possível carregar o histórico de atividades.";
+  }
 }
 
 function showNotification(message, type = "success") {

@@ -2,6 +2,7 @@ package com.trabalhogc.config;
 
 import com.trabalhogc.boundaries.NotificacaoBoundary;
 import com.trabalhogc.controllers.ContaBancariaControl;
+import com.trabalhogc.controllers.HistoricoAtividadeControl;
 import com.trabalhogc.controllers.NotificacaoControl;
 import com.trabalhogc.controllers.PixControl;
 import com.trabalhogc.controllers.RelatorioControl;
@@ -18,6 +19,7 @@ import com.trabalhogc.reps.jpa.ChavePixJpaRepository;
 import com.trabalhogc.reps.jpa.ChavePixRepositoryJpaImpl;
 import com.trabalhogc.reps.jpa.ContaBancariaJpaRepository;
 import com.trabalhogc.reps.jpa.ContaBancariaRepositoryJpaImpl;
+import com.trabalhogc.reps.jpa.HistoricoAtividadeJpaRepository;
 import com.trabalhogc.reps.jpa.TransacaoPixJpaRepository;
 import com.trabalhogc.reps.jpa.TransacaoPixRepositoryJpaImpl;
 import com.trabalhogc.reps.jpa.UsuarioJpaRepository;
@@ -68,6 +70,11 @@ public class AppConfig {
     @Bean
     public UsuarioControl usuarioControl(UsuarioRepository usuarioRepository) {
         return new UsuarioControl(usuarioRepository);
+    }
+
+    @Bean
+    public HistoricoAtividadeControl historicoAtividadeControl(HistoricoAtividadeJpaRepository repository) {
+        return new HistoricoAtividadeControl(repository);
     }
 
     @Bean

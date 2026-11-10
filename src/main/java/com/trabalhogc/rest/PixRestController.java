@@ -132,4 +132,19 @@ public class PixRestController {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
         }
     }
+
+    @PostMapping("/transacoes/{id}/estornar")
+    public ResponseEntity<?> estornar(@PathVariable UUID id, @RequestBody(required = false) Map<String, String> payload) {
+        try {
+            String motivo = payload != null ? payload.get("motivo") : null;
+            boolean sucesso = pixControl.estornarTransacaoPix(id, motivo);
+            if (sucesso) {
+                return ResponseEntity.ok(Map.of("sucesso", true, "mensagem", "Transação estornada com sucesso. Saldo restituído."));
+            } else {
+                return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro", "Não foi possível estornar a transação."));
+            }
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro", e.getMessage()));
+        }
+    }
 }

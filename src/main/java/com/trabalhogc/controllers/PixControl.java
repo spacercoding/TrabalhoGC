@@ -269,6 +269,58 @@ public class PixControl {
         return cancelou;
     }
 
+    public boolean estornarTransacaoPix(UUID transacaoId, String motivo) {
+        if (transacaoId == null) {
+            throw new IllegalArgumentException("ID da transação não pode ser nulo.");
+        }
+        if (repositorioDeTransacoes == null) {
+            throw new IllegalStateException("Repositório de transações não foi inicializado.");
+        }
+
+        TransacaoPix transacao = repositorioDeTransacoes.buscarPorId(transacaoId);
+        if (transacao == null) {
+            throw new IllegalArgumentException("Transação não encontrada.");
+        }
+
+        if (transacao.getStatus() != StatusTransacao.CONCLUIDA) {
+            throw new IllegalStateException("Apenas transações concluídas podem ser estornadas.");
+        }
+
+        ContaBancaria origem = transacao.getOrigem();
+        ContaBancaria destino = transacao.getDestino();
+
+        if (origem == null || destino == null) {
+            throw new IllegalStateException("Contas associadas à transação não foram encontradas.");
+        }
+
+        if (destino.getSaldo() < transacao.getValor()) {
+            throw new IllegalStateException("Saldo insuficiente na conta de destino para realizar o estorno.");
+        }
+
+        destino.debitar(transacao.getValor());
+        origem.creditar(transacao.getValor());
+
+        boolean estornou = transacao.estornar(motivo);
+        if (estornou) {
+            if (repositorioDeContas != null) {
+                repositorioDeContas.salvar(destino);
+                repositorioDeContas.salvar(origem);
+            }
+            repositorioDeTransacoes.salvar(transacao);
+
+            if (notificacaoControl != null) {
+                notificacaoControl.notificarUsuarioSobreTransacao(origem.getUsuarioId(), transacao);
+                notificacaoControl.notificarUsuarioSobreTransacao(destino.getUsuarioId(), transacao);
+            }
+        }
+
+        return estornou;
+    }
+
+    public boolean estornarTransacaoPix(UUID transacaoId) {
+        return estornarTransacaoPix(transacaoId, "Transação indevida reportada");
+    }
+
     public List<TransacaoPix> listarTodasTransacoes() {
         if (repositorioDeTransacoes == null) {
             return new ArrayList<>();
@@ -277,6 +329,7 @@ public class PixControl {
         todas.addAll(repositorioDeTransacoes.buscarPorStatus(StatusTransacao.PENDENTE));
         todas.addAll(repositorioDeTransacoes.buscarPorStatus(StatusTransacao.CONCLUIDA));
         todas.addAll(repositorioDeTransacoes.buscarPorStatus(StatusTransacao.CANCELADA));
+        todas.addAll(repositorioDeTransacoes.buscarPorStatus(StatusTransacao.ESTORNADA));
         return todas;
     }
 

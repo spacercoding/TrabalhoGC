@@ -43,6 +43,7 @@ public class RelatorioControl {
         int concluidas = 0;
         int pendentes = 0;
         int canceladas = 0;
+        int estornadas = 0;
 
         for (TransacaoPix t : transacoes) {
             boolean enviou = t.getOrigem() != null && usuarioId.equals(t.getOrigem().getUsuarioId());
@@ -69,6 +70,8 @@ public class RelatorioControl {
                 pendentes++;
             } else if (t.getStatus() == StatusTransacao.CANCELADA) {
                 canceladas++;
+            } else if (t.getStatus() == StatusTransacao.ESTORNADA) {
+                estornadas++;
             }
 
             sb.append(String.format("ID: %s | Data: %s | Tipo: %s\n",
@@ -76,6 +79,9 @@ public class RelatorioControl {
                     t.getDataHora() != null ? t.getDataHora().format(FORMATADOR) : "N/D",
                     tipoOperacao));
             sb.append(String.format("   Valor: R$ %.2f | Status: %s\n", t.getValor(), t.getStatus()));
+            if (t.getStatus() == StatusTransacao.ESTORNADA && t.getMotivoEstorno() != null) {
+                sb.append(String.format("   Motivo Estorno: %s\n", t.getMotivoEstorno()));
+            }
             sb.append(String.format("   Origem: %s | Destino: %s\n",
                     t.getOrigem() != null ? t.getOrigem().getNumero() : "N/D",
                     t.getDestino() != null ? t.getDestino().getNumero() : "N/D"));
@@ -86,8 +92,8 @@ public class RelatorioControl {
         sb.append(String.format("Total Concluído Enviado: R$ %.2f\n", totalEnviado));
         sb.append(String.format("Total Concluído Recebido: R$ %.2f\n", totalRecebido));
         sb.append(String.format("Saldo Líquido no Período: R$ %.2f\n", (totalRecebido - totalEnviado)));
-        sb.append(String.format("Status: %d concluída(s), %d pendente(s), %d cancelada(s)\n",
-                concluidas, pendentes, canceladas));
+        sb.append(String.format("Status: %d concluída(s), %d pendente(s), %d cancelada(s), %d estornada(s)\n",
+                concluidas, pendentes, canceladas, estornadas));
         sb.append("===================================================\n");
 
         return sb.toString();

@@ -756,6 +756,7 @@ body {
 }
 
 #historyPage .activity-history-list + .empty-state-text {
+    #activitiesPage .activity-history-list + .empty-state-text {
     text-align: center;
 }
 

@@ -243,6 +243,7 @@ function navigateTo(page) {
 
   if (page === "home") carregarUltimasTransacoes();
   else if (page === "history") carregarHistorico();
+  else if (page === "activities") carregarHistoricoAtividades();
   else if (page === "account") carregarDadosConta();
   else if (page === "pix") carregarMinhasChavesPix();
 }

@@ -76,6 +76,7 @@
             <li><a class="nav-link active" onclick="navigateTo('home')"><i class="fas fa-home"></i> Início</a></li>
             <li><a class="nav-link" onclick="navigateTo('pix')"><i class="fab fa-pix"></i> Área Pix</a></li>
             <li><a class="nav-link" onclick="navigateTo('history')"><i class="fas fa-list-ul"></i> Extrato</a></li>
+            <li><a class="nav-link" onclick="navigateTo('activities')"><i class="fas fa-clock-rotate-left"></i> Atividades</a></li>
         </ul>
         <button class="nav-profile-button" type="button" onclick="navigateTo('account')">
             <i class="fas fa-user"></i>
@@ -96,6 +97,10 @@
         <a class="bottom-nav-item" onclick="navigateTo('history')">
             <i class="fas fa-list-ul"></i>
             <span>Extrato</span>
+        </a>
+        <a class="bottom-nav-item" onclick="navigateTo('activities')">
+            <i class="fas fa-clock-rotate-left"></i>
+            <span>Atividades</span>
         </a>
         <a class="bottom-nav-item" onclick="navigateTo('account')">
             <i class="fas fa-user"></i>
@@ -223,13 +228,17 @@
                     <div id="historicoTransacoes"></div>
                 </div>
             </div>
-            <div class="card-custom mt-4">
-                <div class="card-header-custom">
-                    <h4 class="section-title" style="margin: 0;">Logins e atividades</h4>
-                    <button class="btn-secondary-custom" type="button" onclick="carregarHistoricoAtividades()">
-                        <i class="fas fa-rotate"></i> Atualizar
-                    </button>
-                </div>
+        </div>
+
+        <!-- ===== PÁGINA DE ATIVIDADES ===== -->
+        <div id="activitiesPage" class="page">
+            <div class="page-heading">
+                <h2 class="user-greeting">Logins e atividades</h2>
+                <button class="btn-secondary-custom" type="button" onclick="carregarHistoricoAtividades()">
+                    <i class="fas fa-rotate"></i> Atualizar
+                </button>
+            </div>
+            <div class="card-custom">
                 <div class="card-body-custom">
                     <div id="historicoAtividades" class="activity-history-list" aria-live="polite">
                         <div class="empty-state"><div class="empty-state-text">Carregando atividades...</div></div>

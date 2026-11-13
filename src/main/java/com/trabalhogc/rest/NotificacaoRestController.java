@@ -3,6 +3,7 @@ package com.trabalhogc.rest;
 import com.trabalhogc.boundaries.NotificacaoBoundary;
 import com.trabalhogc.boundaries.NotificacaoBoundary.NotificacaoItem;
 import com.trabalhogc.controllers.NotificacaoControl;
+import com.trabalhogc.model.CanalNotificacao;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,8 +35,19 @@ public class NotificacaoRestController {
 
     @PostMapping
     public ResponseEntity<?> enviarPush(@RequestBody Map<String, String> payload) {
-        String mensagem = payload.get("mensagem");
-        notificacaoBoundary.exibirNotificacaoApp(mensagem);
-        return ResponseEntity.ok(Map.of("sucesso", true));
+        try {
+            String mensagem = payload.get("mensagem");
+            String destinatario = payload.get("destinatario");
+            String canalInformado = payload.get("canal");
+            if (canalInformado == null) {
+                throw new IllegalArgumentException("Informe o canal SMS ou EMAIL.");
+            }
+            CanalNotificacao canal = CanalNotificacao.valueOf(canalInformado.trim().toUpperCase());
+
+            notificacaoControl.enviar(canal, destinatario, mensagem);
+            return ResponseEntity.ok(Map.of("sucesso", true, "canal", canal.name()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+        }
     }
 }

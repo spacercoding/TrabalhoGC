@@ -404,6 +404,14 @@ body::after {
 }
 
 /* Forms & Inputs */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 24px;
+}
+
 .form-group {
     margin-bottom: 16px;
 }

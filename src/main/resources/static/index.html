@@ -85,7 +85,7 @@
                         <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
                         <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
                     </svg>
-                    <span>Notificações Push</span>
+                    <span>Notificações</span>
                     <span id="badge-notif-count" class="badge-count">0</span>
                 </button>
             </nav>
@@ -577,12 +577,35 @@
                     <article class="card glass-card">
                         <div class="card-header flex-between">
                             <div>
-                                <h3>Central de Notificações Push</h3>
-                                <p class="text-muted">Histórico de notificações enviadas aos usuários via NotificacaoBoundary</p>
+                                <h3>Central de Notificações SMS ou Email</h3>
+                                <p class="text-muted">Envie uma notificação simples por SMS ou email.</p>
                             </div>
                             <button type="button" id="btn-limpar-notificacoes" class="btn btn-secondary btn-sm">Limpar Tela</button>
                         </div>
                         <div class="card-body">
+                            <form id="form-enviar-notificacao" class="form-grid">
+                                <div class="form-group">
+                                    <label for="select-canal-notificacao">Canal</label>
+                                    <select id="select-canal-notificacao" required>
+                                        <option value="EMAIL">Email</option>
+                                        <option value="SMS">SMS</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="input-destinatario-notificacao">Destinatário</label>
+                                    <input id="input-destinatario-notificacao" type="text"
+                                        placeholder="email ou telefone" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="input-mensagem-notificacao">Mensagem</label>
+                                    <input id="input-mensagem-notificacao" type="text"
+                                        placeholder="Digite a mensagem" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>&nbsp;</label>
+                                    <button type="submit" class="btn btn-primary">Enviar</button>
+                                </div>
+                            </form>
                             <div id="lista-notificacoes" class="notifications-feed">
                                 <div class="empty-state text-muted">Nenhuma notificação registrada até o momento.</div>
                             </div>

@@ -1,6 +1,7 @@
 package com.trabalhogc.controllers;
 
 import com.trabalhogc.boundaries.NotificacaoBoundary;
+import com.trabalhogc.model.CanalNotificacao;
 import com.trabalhogc.model.TransacaoPix;
 import java.util.UUID;
 
@@ -25,6 +26,10 @@ public class NotificacaoControl {
         if (notificacaoBoundary != null) {
             notificacaoBoundary.exibirNotificacaoApp(mensagem);
         }
+    }
+
+    public void enviar(CanalNotificacao canal, String destinatario, String mensagem) {
+        notificacaoBoundary.enviar(canal, destinatario, mensagem);
     }
 
     public NotificacaoBoundary getNotificacaoBoundary() {

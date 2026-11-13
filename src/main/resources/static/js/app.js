@@ -54,8 +54,8 @@ function setupNavigation() {
             subtitle: 'Consolide extratos analíticos por usuário ou períodos de datas.'
         },
         'tab-notificacoes': {
-            title: 'Central de Notificações Push',
-            subtitle: 'Acompanhe em tempo real todos os alertas emitidos pelo sistema.'
+            title: 'Central de Notificações',
+            subtitle: 'Envie alertas simples por SMS ou email e acompanhe o histórico.'
         }
     };
 
@@ -84,6 +84,33 @@ function setupNavigation() {
 
 // Event Listeners Setup
 function setupEventListeners() {
+    // Formulário de notificação por SMS ou email
+    document.getElementById('form-enviar-notificacao').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        try {
+            const res = await fetch(API.notificacoes, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    canal: document.getElementById('select-canal-notificacao').value,
+                    destinatario: document.getElementById('input-destinatario-notificacao').value.trim(),
+                    mensagem: document.getElementById('input-mensagem-notificacao').value.trim()
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showToast(data.erro || 'Não foi possível enviar a notificação.', 'error');
+                return;
+            }
+            showToast(`Notificação enviada por ${data.canal}.`, 'success');
+            form.reset();
+            await carregarNotificacoes();
+        } catch (err) {
+            showToast('Erro de comunicação com o servidor.', 'error');
+        }
+    });
+
     // Sincronizar Tudo
     document.getElementById('btn-refresh-all').addEventListener('click', () => {
         carregarDadosIniciais(true);
@@ -650,11 +677,22 @@ function renderNotificacoes() {
     container.innerHTML = state.notificacoes.slice().reverse().map(n => `
         <div class="notif-item">
             <div>
-                <strong>${n.mensagem}</strong>
+                <strong>${n.canal ? `[${escapeHtml(n.canal)}] ` : ''}${escapeHtml(n.mensagem)}</strong>
+                ${n.destinatario ? `<small class="text-muted">Para: ${escapeHtml(n.destinatario)}</small>` : ''}
             </div>
             <span class="notif-time">${n.dataHora ? formatarData(n.dataHora) : 'Agora'}</span>
         </div>
     `).join('');
+}
+
+function escapeHtml(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, caractere => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    }[caractere]));
 }
 
 // Global Actions attached to window

@@ -122,6 +122,12 @@ function setupEventListeners() {
             return;
         }
 
+        const limite = state.contaAtiva.limiteDiario ?? 2500;
+        if (valor > limite) {
+            showToast(`Valor acima do limite diário de R$ ${formatarDinheiro(limite)}`, 'error');
+            return;
+        }
+
         try {
             const res = await fetch(`${API.pix}/transferir`, {
                 method: 'POST',
@@ -141,6 +147,39 @@ function setupEventListeners() {
                 await carregarNotificacoes();
             } else {
                 showToast(data.erro || 'Erro ao iniciar transferência', 'error');
+            }
+        } catch (err) {
+            showToast('Erro de comunicação com o servidor.', 'error');
+        }
+    });
+
+    const formLimite = document.getElementById('form-limite-diario');
+    formLimite.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!state.contaAtiva) {
+            showToast('Selecione uma conta ativa primeiro!', 'error');
+            return;
+        }
+        const limite = parseFloat(document.getElementById('input-limite-diario').value);
+        if (isNaN(limite) || limite <= 0 || limite > 2500) {
+            showToast('O limite diário deve ser maior que zero e no máximo R$ 2.500,00.', 'error');
+            return;
+        }
+        try {
+            const res = await fetch(`${API.contas}/${state.contaAtiva.id}/limite-diario`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ limite: limite })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                state.contaAtiva.limiteDiario = data.limiteDiario;
+                const conta = state.contas.find(c => c.id === state.contaAtiva.id);
+                if (conta) conta.limiteDiario = data.limiteDiario;
+                atualizarExibicaoSaldo();
+                showToast(`Limite diário definido: R$ ${formatarDinheiro(data.limiteDiario)}`, 'success');
+            } else {
+                showToast(data.erro || 'Erro ao definir limite', 'error');
             }
         } catch (err) {
             showToast('Erro de comunicação com o servidor.', 'error');
@@ -490,18 +529,40 @@ function setContaAtiva(conta) {
     const select = document.getElementById('select-conta-ativa');
     if (select) select.value = conta.id;
     atualizarExibicaoSaldo();
+    carregarLimiteDiario(conta.id);
+}
+
+async function carregarLimiteDiario(contaId) {
+    try {
+        const res = await fetch(`${API.contas}/${contaId}/limite-diario`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!state.contaAtiva || state.contaAtiva.id !== contaId) return;
+        state.contaAtiva.limiteDiario = data.limiteDiario;
+        const conta = state.contas.find(c => c.id === contaId);
+        if (conta) conta.limiteDiario = data.limiteDiario;
+        atualizarExibicaoSaldo();
+    } catch (err) {
+        console.error('Erro ao carregar limite diário:', err);
+    }
 }
 
 function atualizarExibicaoSaldo() {
     const labelSaldo = document.getElementById('label-saldo-ativo');
     const labelStatus = document.getElementById('label-conta-status');
 
+    const labelLimite = document.getElementById('label-limite-diario');
+    const inputLimite = document.getElementById('input-limite-diario');
     if (state.contaAtiva) {
+        const limite = state.contaAtiva.limiteDiario ?? 2500;
         labelSaldo.textContent = `R$ ${formatarDinheiro(state.contaAtiva.saldo)}`;
+        if (labelLimite) labelLimite.textContent = `R$ ${formatarDinheiro(limite)}`;
+        if (inputLimite && document.activeElement !== inputLimite) inputLimite.value = limite;
         labelStatus.textContent = state.contaAtiva.status || 'ATIVA';
         labelStatus.className = `status-pill status-${(state.contaAtiva.status || 'ATIVA').toLowerCase()}`;
     } else {
         labelSaldo.textContent = 'R$ 0,00';
+        if (labelLimite) labelLimite.textContent = 'R$ 0,00';
         labelStatus.textContent = 'NENHUMA';
     }
 }

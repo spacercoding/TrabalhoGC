@@ -8,6 +8,8 @@ import com.trabalhogc.reps.UsuarioRepository;
 import java.util.UUID;
 
 public class ContaBancariaControl {
+    public static final double LIMITE_DIARIO_MAXIMO = 2500.0;
+
     private final ContaBancariaRepository contaRepository;
     private final UsuarioRepository usuarioRepository;
 
@@ -127,6 +129,30 @@ public class ContaBancariaControl {
         conta.debitar(valor);
         contaRepository.salvar(conta);
         return conta;
+    }
+
+    public double obterLimiteDiario(UUID contaId) {
+        ContaBancaria conta = contaRepository.buscarPorId(contaId);
+        if (conta == null) {
+            throw new IllegalArgumentException("Conta não encontrada.");
+        }
+        return conta.getLimiteDiario();
+    }
+
+    public double definirLimiteDiario(UUID contaId, Double limite) {
+        if (limite == null || limite <= 0) {
+            throw new IllegalArgumentException("O limite diário deve ser maior que zero.");
+        }
+        if (limite > LIMITE_DIARIO_MAXIMO) {
+            throw new IllegalArgumentException("O limite diário não pode ser maior que R$ 2500.");
+        }
+        ContaBancaria conta = contaRepository.buscarPorId(contaId);
+        if (conta == null) {
+            throw new IllegalArgumentException("Conta não encontrada.");
+        }
+        conta.setLimiteDiario(limite);
+        contaRepository.salvar(conta);
+        return limite;
     }
 
     public boolean bloquearContaPorFraude(UUID contaId) {

@@ -9,6 +9,7 @@ import com.trabalhogc.model.TransacaoPix;
 import com.trabalhogc.reps.ChavePixRepository;
 import com.trabalhogc.reps.ContaBancariaRepository;
 import com.trabalhogc.reps.TransacaoPixRepository;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -167,6 +168,7 @@ public class PixControl {
             throw new IllegalArgumentException("Conta de destino não encontrada para a chave fornecida.");
         }
 
+        verificarLimiteDiario(contaOrigem, valor);
         TransacaoPix transacao = new TransacaoPix(contaOrigem, contaDestino, valor);
         adicionarTransacaoAoHistorico(transacao);
 
@@ -181,6 +183,7 @@ public class PixControl {
         if (repositorioDeTransacoes == null) {
             throw new IllegalStateException("Repositório de transações não foi inicializado.");
         }
+        verificarLimiteDiario(contaOrigem, valor);
         TransacaoPix transacao = new TransacaoPix(contaOrigem, contaDestino, valor);
         adicionarTransacaoAoHistorico(transacao);
         return transacao;
@@ -220,6 +223,32 @@ public class PixControl {
         }
 
         return true;
+    }
+
+    private void verificarLimiteDiario(ContaBancaria origem, double valor) {
+        if (origem == null || origem.getId() == null) {
+            return;
+        }
+        double limite = origem.getLimiteDiario();
+        LocalDateTime inicio = LocalDate.now().atStartOfDay();
+        LocalDateTime fim = inicio.plusDays(1);
+        double totalDoDia = 0;
+        for (TransacaoPix transacao : repositorioDeTransacoes.buscarPorConta(origem.getId())) {
+            if (transacao.getStatus() == StatusTransacao.CANCELADA) {
+                continue;
+            }
+            if (transacao.getOrigem() == null || !origem.getId().equals(transacao.getOrigem().getId())) {
+                continue;
+            }
+            LocalDateTime data = transacao.getDataHora();
+            if (data != null && !data.isBefore(inicio) && data.isBefore(fim)) {
+                totalDoDia += transacao.getValor();
+            }
+        }
+        if (totalDoDia + valor > limite) {
+            throw new IllegalArgumentException(
+                    "Limite diário de transações excedido. Limite: R$ " + limite + ". Já usado hoje: R$ " + totalDoDia);
+        }
     }
 
     public void adicionarTransacaoAoHistorico(TransacaoPix transacao) {

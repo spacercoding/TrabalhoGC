@@ -36,6 +36,9 @@ public class ContaBancaria {
     @Column(name = "saldo", nullable = false)
     private Double saldo;
 
+    @Column(name = "limite_diario")
+    private Double limiteDiario = 2500.0;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private StatusConta status;
@@ -57,6 +60,7 @@ public class ContaBancaria {
 
     public ContaBancaria() {
         this.saldo = 0.0;
+        this.limiteDiario = 2500.0;
         this.status = StatusConta.ATIVA;
     }
 
@@ -66,6 +70,7 @@ public class ContaBancaria {
         this.numero = numero;
         this.chavePix = chavePix;
         this.saldo = 0.0;
+        this.limiteDiario = 2500.0;
         this.status = StatusConta.ATIVA;
     }
 
@@ -76,6 +81,7 @@ public class ContaBancaria {
         this.numero = numero;
         this.chavePix = chavePix;
         this.saldo = 0.0;
+        this.limiteDiario = 2500.0;
         this.status = StatusConta.ATIVA;
     }
 
@@ -111,6 +117,14 @@ public class ContaBancaria {
 
     public Double getSaldo() {
         return this.saldo;
+    }
+
+    public Double getLimiteDiario() {
+        return this.limiteDiario == null ? 2500.0 : this.limiteDiario;
+    }
+
+    public void setLimiteDiario(Double limiteDiario) {
+        this.limiteDiario = limiteDiario;
     }
 
     public StatusConta getStatus() {

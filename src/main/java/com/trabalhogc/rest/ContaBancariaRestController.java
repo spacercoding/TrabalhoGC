@@ -117,6 +117,27 @@ public class ContaBancariaRestController {
         }
     }
 
+    @GetMapping("/{id}/limite-diario")
+    public ResponseEntity<?> consultarLimiteDiario(@PathVariable UUID id) {
+        try {
+            double limite = contaControl.obterLimiteDiario(id);
+            return ResponseEntity.ok(Map.of("limiteDiario", limite));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+        }
+    }
+
+    @PutMapping("/{id}/limite-diario")
+    public ResponseEntity<?> definirLimiteDiario(@PathVariable UUID id, @RequestBody Map<String, Object> payload) {
+        try {
+            Double limite = Double.valueOf(payload.get("limite").toString());
+            double definido = contaControl.definirLimiteDiario(id, limite);
+            return ResponseEntity.ok(Map.of("limiteDiario", definido));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+        }
+    }
+
     @PatchMapping("/{id}/bloquear")
     public ResponseEntity<?> bloquear(@PathVariable UUID id) {
         try {

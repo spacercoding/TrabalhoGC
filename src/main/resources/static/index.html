@@ -45,6 +45,8 @@
                 <div class="active-balance-pill">
                     <span class="label">Saldo Disponível</span>
                     <span id="label-saldo-ativo" class="balance-value">R$ 0,00</span>
+                    <span class="label" style="margin-top: 8px;">Limite diário</span>
+                    <span id="label-limite-diario" class="balance-value" style="font-size: 1rem;">R$ 2.500,00</span>
                 </div>
             </div>
 
@@ -176,6 +178,17 @@
                                         <polyline points="12 5 19 12 12 19"/>
                                     </svg>
                                 </button>
+                            </form>
+                            <form id="form-limite-diario" class="card-body" style="padding-top: 0;">
+                                <div class="form-group">
+                                    <label for="input-limite-diario">Limite diário de transações (R$)</label>
+                                    <div class="currency-input-wrapper">
+                                        <span class="currency-symbol">R$</span>
+                                        <input type="number" step="0.01" min="0.01" max="2500" id="input-limite-diario" class="form-control" placeholder="2500,00" required>
+                                    </div>
+                                    <small class="text-muted">Máximo de R$ 2.500,00. Vale para a soma dos Pix enviados hoje.</small>
+                                </div>
+                                <button type="submit" class="btn btn-secondary btn-block">Definir limite</button>
                             </form>
                         </article>
 

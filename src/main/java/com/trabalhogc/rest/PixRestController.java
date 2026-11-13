@@ -105,6 +105,29 @@ public class PixRestController {
         }
     }
 
+    @PostMapping("/agendar")
+    public ResponseEntity<?> agendar(@RequestBody Map<String, Object> payload) {
+        try {
+            UUID contaOrigemId = UUID.fromString((String) payload.get("contaOrigemId"));
+            String chaveDestino = (String) payload.get("chaveDestino");
+            Double valor = Double.valueOf(payload.get("valor").toString());
+            LocalDateTime dataAgendamento = LocalDateTime.parse((String) payload.get("dataAgendamento"));
+
+            ContaBancaria origem = contaRepository.buscarPorId(contaOrigemId);
+            if (origem == null) {
+                return ResponseEntity.badRequest().body(Map.of("erro", "Conta de origem não encontrada"));
+            }
+
+            TransacaoPix transacao = pixControl.agendarTransferencia(origem, chaveDestino, valor, dataAgendamento);
+            registrarAtividade(origem.getUsuarioId(), "PIX_AGENDADO",
+                    String.format(java.util.Locale.forLanguageTag("pt-BR"),
+                            "Pix de R$ %.2f agendado para %s.", valor, dataAgendamento));
+            return ResponseEntity.ok(transacao);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+        }
+    }
+
     @GetMapping("/transacoes")
     public ResponseEntity<List<TransacaoPix>> listarTransacoes() {
         return ResponseEntity.ok(pixControl.listarTodasTransacoes());
@@ -133,7 +156,7 @@ public class PixRestController {
                 }
                 return ResponseEntity.ok(Map.of("sucesso", true, "mensagem", "Transação executada com sucesso"));
             } else {
-                return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro", "Não foi possível executar a transação (verifique saldo ou status)"));
+                return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro", "Não foi possível executar a transação (verifique saldo, status ou data agendada)"));
             }
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));

@@ -7,8 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.trabalhogc.model.ContaBancaria;
+import com.trabalhogc.model.ChavePix;
 import com.trabalhogc.model.StatusTransacao;
 import com.trabalhogc.model.TransacaoPix;
+import com.trabalhogc.model.TipoChavePix;
 import com.trabalhogc.reps.ChavePixRepository;
 import com.trabalhogc.reps.ChavePixRepositoryImplementation;
 import com.trabalhogc.reps.ContaBancariaRepository;
@@ -16,6 +18,8 @@ import com.trabalhogc.reps.ContaBancariaRepositoryInMemory;
 import com.trabalhogc.reps.TransacaoPixRepository;
 import com.trabalhogc.reps.TransacaoPixRepositoryInMemory;
 import java.util.UUID;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -96,5 +100,56 @@ class PixControlCancelarTransacaoTest {
         assertThrows(IllegalArgumentException.class, () -> {
             pixControl.cancelarTransacaoPendente(null);
         });
+    }
+
+    @Test
+    void deveAgendarPixSemDebitarSaldoImediatamente() {
+        repositorioChaves.salvar(new ChavePix("destino@pix.com", TipoChavePix.EMAIL, contaDestino));
+        LocalDateTime dataAgendamento = LocalDateTime.now(ZoneId.of("America/Sao_Paulo")).plusHours(1);
+
+        TransacaoPix transacao = pixControl.agendarTransferencia(
+                contaOrigem, "destino@pix.com", 100.0, dataAgendamento);
+
+        assertEquals(StatusTransacao.PENDENTE, transacao.getStatus());
+        assertEquals(dataAgendamento, transacao.getDataAgendamento());
+        assertEquals(500.0, contaOrigem.getSaldo());
+        assertEquals(0.0, contaDestino.getSaldo());
+    }
+
+    @Test
+    void naoDeveExecutarPixAgendadoAntesDaData() {
+        repositorioChaves.salvar(new ChavePix("destino@pix.com", TipoChavePix.EMAIL, contaDestino));
+        TransacaoPix transacao = pixControl.agendarTransferencia(
+                contaOrigem, "destino@pix.com", 100.0,
+                LocalDateTime.now(ZoneId.of("America/Sao_Paulo")).plusHours(1));
+
+        assertFalse(pixControl.executarTransacaoPix(transacao.getId()));
+        assertEquals(500.0, contaOrigem.getSaldo());
+        assertEquals(StatusTransacao.PENDENTE, transacao.getStatus());
+    }
+
+    @Test
+    void deveExecutarPixAgendadoQuandoDataForAtingida() {
+        repositorioChaves.salvar(new ChavePix("destino@pix.com", TipoChavePix.EMAIL, contaDestino));
+        TransacaoPix transacao = pixControl.agendarTransferencia(
+                contaOrigem, "destino@pix.com", 100.0,
+                LocalDateTime.now(ZoneId.of("America/Sao_Paulo")).plusMinutes(1));
+        transacao.setDataAgendamento(LocalDateTime.now(ZoneId.of("America/Sao_Paulo")).minusSeconds(1));
+        repositorioTransacoes.salvar(transacao);
+
+        pixControl.executarAgendamentosPendentes();
+
+        assertEquals(StatusTransacao.CONCLUIDA, transacao.getStatus());
+        assertEquals(400.0, contaOrigem.getSaldo());
+        assertEquals(100.0, contaDestino.getSaldo());
+    }
+
+    @Test
+    void naoDeveAceitarAgendamentoNoPassado() {
+        repositorioChaves.salvar(new ChavePix("destino@pix.com", TipoChavePix.EMAIL, contaDestino));
+
+        assertThrows(IllegalArgumentException.class, () -> pixControl.agendarTransferencia(
+                contaOrigem, "destino@pix.com", 100.0,
+                LocalDateTime.now(ZoneId.of("America/Sao_Paulo")).minusMinutes(1)));
     }
 }

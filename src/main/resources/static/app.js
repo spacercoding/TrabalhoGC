@@ -61,6 +61,10 @@ async function carregarDadosPersistidos() {
     hora: transacao.dataHora
       ? new Date(transacao.dataHora).toLocaleTimeString("pt-BR")
       : "",
+    dataAgendamento: transacao.dataAgendamento
+      ? new Date(transacao.dataAgendamento).toLocaleString("pt-BR")
+      : "",
+    status: transacao.status,
   }));
   chavePixDatabase = contasDatabase.flatMap((conta) =>
     (conta.chavesPix || []).map((chave) => ({
@@ -251,6 +255,11 @@ function navigateTo(page) {
 function openModal(modalId) {
   document.getElementById(modalId).classList.add("active");
 }
+function abrirModalPixAgendado() {
+  openModal("enviarPixModal");
+  document.getElementById("enviarPixTipo").value = "agendado";
+  atualizarTipoAgendamento();
+}
 function closeModal(modalId) {
   document.getElementById(modalId).classList.remove("active");
   if (modalId === "enviarPixModal") {
@@ -261,6 +270,26 @@ function closeModal(modalId) {
     document.getElementById("enviarPixChave").value = "";
     document.getElementById("enviarPixValor").value = "";
     document.getElementById("enviarPixDescricao").value = "";
+    document.getElementById("enviarPixTipo").value = "agora";
+    document.getElementById("enviarPixDataAgendamento").value = "";
+    atualizarTipoAgendamento();
+  }
+}
+
+function atualizarTipoAgendamento() {
+  const agendado = document.getElementById("enviarPixTipo").value === "agendado";
+  document.getElementById("enviarPixDataAgendamentoContainer").style.display =
+    agendado ? "block" : "none";
+  document.getElementById("enviarPixConfirmar").textContent = agendado
+    ? "Agendar Pix"
+    : "Transferir";
+  if (agendado) {
+    const agora = new Date();
+    agora.setMinutes(agora.getMinutes() + 1);
+    const dataMinima = new Date(agora.getTime() - agora.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16);
+    document.getElementById("enviarPixDataAgendamento").min = dataMinima;
   }
 }
 
@@ -324,9 +353,15 @@ async function confirmarEnviarPix() {
   const chave = document.getElementById("enviarPixChave").value.trim();
   const valor = parseFloat(document.getElementById("enviarPixValor").value);
   const descricao = document.getElementById("enviarPixDescricao").value.trim();
+  const agendado = document.getElementById("enviarPixTipo").value === "agendado";
+  const dataAgendamento = document.getElementById("enviarPixDataAgendamento").value;
 
   if (!valor || valor <= 0)
     return showNotification("Insira um valor válido", "error");
+
+  if (agendado && (!dataAgendamento || new Date(dataAgendamento) <= new Date())) {
+    return showNotification("Escolha uma data e horário futuros para o Pix", "error");
+  }
 
   const horaAtual = new Date().getHours();
   const horarioNoturno = horaAtual >= 22 || horaAtual < 6;
@@ -339,7 +374,7 @@ async function confirmarEnviarPix() {
 
   try {
     const contaOrigem = await obterOuCriarContaDoUsuario(usuarioLogado.id);
-    const response = await apiFetch("/api/pix/transferir", {
+    const response = await apiFetch(agendado ? "/api/pix/agendar" : "/api/pix/transferir", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -349,6 +384,7 @@ async function confirmarEnviarPix() {
         chaveDestino: chave,
         valor: valor,
         descricao: descricao,
+        ...(agendado ? { dataAgendamento } : {}),
       }),
     });
 
@@ -359,6 +395,12 @@ async function confirmarEnviarPix() {
     }
 
     const transacao = await response.json();
+    if (agendado) {
+      showNotification("Pix agendado com sucesso!", "success");
+      closeModal("enviarPixModal");
+      await atualizarDashboard();
+      return;
+    }
     const execucaoResponse = await apiFetch(
       `/api/pix/transacoes/${transacao.id}/executar`,
       { method: "POST" },
@@ -480,7 +522,7 @@ function renderTransacoes(transacoes, containerId) {
                 <div class="transaction-icon ${t.tipo}">${t.tipo === "sent" ? '<i class="fas fa-arrow-up"></i>' : '<i class="fas fa-arrow-down"></i>'}</div>
                 <div class="transaction-info">
                     <div class="transaction-description">${t.descricao}</div>
-                    <div class="transaction-date">${t.data} - ${t.hora}</div>
+                    <div class="transaction-date">${t.dataAgendamento ? `Agendado para ${t.dataAgendamento} · ${t.status === "CONCLUIDA" ? "Concluído" : t.status === "PENDENTE" ? "Pendente" : t.status}` : `${t.data} - ${t.hora}`}</div>
                 </div>
                 <div class="transaction-amount ${t.tipo}">${t.tipo === "sent" ? "-" : "+"} R$ ${t.valor.toFixed(2).replace(".", ",")}</div>
             </div>`,
@@ -739,6 +781,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
     atualizarDashboard();
   }
+
+  window.setInterval(async () => {
+    if (!usuarioLogado?.id) return;
+
+    try {
+      await carregarDadosPersistidos();
+      const conta = encontrarContaDoUsuario(usuarioLogado.id);
+      if (!conta) return;
+
+      document.getElementById("saldoDisplay").textContent =
+        `R$ ${conta.saldo.toFixed(2).replace(".", ",")}`;
+      document.getElementById("numeroContaDisplay").textContent = conta.numero;
+      carregarUltimasTransacoes();
+
+      if (document.getElementById("historyPage").classList.contains("active")) {
+        renderTransacoes(
+          transacoesDatabase.filter(
+            (transacao) =>
+              transacao.contaOrigemId === conta.id || transacao.contaDestinoId === conta.id,
+          ),
+          "historicoTransacoes",
+        );
+      }
+    } catch (error) {
+      console.error("Erro ao atualizar saldo e transações:", error);
+    }
+  }, 30000);
 });
 
 document.querySelectorAll(".modal-overlay").forEach((m) =>

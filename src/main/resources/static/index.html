@@ -187,6 +187,22 @@
                     </div>
                 </div>
 
+                <div class="col-md-6 mt-4 mt-md-0">
+                    <div class="card-custom">
+                        <div class="card-header-custom" style="display: flex; justify-content: space-between; align-items: center;">
+                            <h4 class="section-title" style="margin: 0;"><i class="fas fa-address-book" style="color: var(--primary-color);"></i> Contatos Pix</h4>
+                            <button class="btn-secondary-custom" type="button" onclick="openModal('novoContatoModal')" style="padding: 6px 12px; font-size: 13px;">
+                                <i class="fas fa-plus"></i> Novo Contato
+                            </button>
+                        </div>
+                        <div class="card-body-custom" style="padding: 16px 20px;">
+                            <p style="font-size: 13px; color: var(--text-light); margin-bottom: 12px;">Seus contatos frequentes integrados com chaves Pix.</p>
+                            <div id="listaContatosPix" class="contatos-pix-list">
+                                <!-- Preenchido via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -335,6 +351,42 @@
             <button class="btn-secondary-custom" onclick="closeModal('enviarPixModal')">Cancelar</button>
             <button class="btn-primary-custom" id="enviarPixProximo" onclick="enviarPixProximo()">Continuar</button>
             <button class="btn-primary-custom" id="enviarPixConfirmar" style="display: none;" onclick="confirmarEnviarPix()">Transferir</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Novo Contato Pix -->
+<div id="novoContatoModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-user-plus" style="color: var(--primary-color);"></i> Novo Contato Pix</h3>
+            <button class="modal-close" onclick="closeModal('novoContatoModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group-custom">
+                <label class="form-label">Nome do Contato</label>
+                <input type="text" id="novoContatoNome" class="form-input" placeholder="Ex: Maria Silva, Bruno, etc.">
+                <div class="form-error" id="novoContatoNomeError"></div>
+            </div>
+            <div class="form-group-custom">
+                <label class="form-label">Tipo de Chave Pix</label>
+                <select id="novoContatoTipo" class="form-input">
+                    <option value="EMAIL">E-mail</option>
+                    <option value="CPF">CPF</option>
+                    <option value="TELEFONE">Celular</option>
+                    <option value="CNPJ">CNPJ</option>
+                    <option value="ALEATORIA">Chave Aleatória</option>
+                </select>
+            </div>
+            <div class="form-group-custom">
+                <label class="form-label">Chave Pix</label>
+                <input type="text" id="novoContatoChave" class="form-input" placeholder="Digite a chave Pix do contato">
+                <div class="form-error" id="novoContatoChaveError"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary-custom" onclick="closeModal('novoContatoModal')">Cancelar</button>
+            <button class="btn-primary-custom" onclick="salvarNovoContato()">Salvar Contato</button>
         </div>
     </div>
 </div>

@@ -45,10 +45,27 @@ public class TransacaoPix {
     @Column(name = "status", nullable = false)
     private StatusTransacao status;
 
+    @Column(name = "latitude")
+    private Double latitude;
+
+    @Column(name = "longitude")
+    private Double longitude;
+
+    @Column(name = "cidade")
+    private String cidade;
+
+    @Column(name = "estado")
+    private String estado;
+
     public TransacaoPix() {
     }
 
     public TransacaoPix(ContaBancaria origem, ContaBancaria destino, Double valor) {
+        this(origem, destino, valor, null, null, null, null);
+    }
+
+    public TransacaoPix(ContaBancaria origem, ContaBancaria destino, Double valor,
+                        Double latitude, Double longitude, String cidade, String estado) {
         if (origem == null) {
             throw new IllegalArgumentException("Conta de origem não pode ser nula.");
         }
@@ -59,11 +76,26 @@ public class TransacaoPix {
             throw new IllegalArgumentException("Valor da transação deve ser positivo.");
         }
 
+        validarCoordenadas(latitude, longitude);
+
         this.origem = origem;
         this.destino = destino;
         this.valor = valor;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.cidade = cidade != null ? cidade.trim() : null;
+        this.estado = estado != null ? estado.trim() : null;
         this.dataHora = LocalDateTime.now(ZoneId.of("America/Sao_Paulo"));
         this.status = StatusTransacao.PENDENTE;
+    }
+
+    private void validarCoordenadas(Double latitude, Double longitude) {
+        if (latitude != null && (latitude < -90.0 || latitude > 90.0)) {
+            throw new IllegalArgumentException("Latitude deve estar entre -90.0 e 90.0.");
+        }
+        if (longitude != null && (longitude < -180.0 || longitude > 180.0)) {
+            throw new IllegalArgumentException("Longitude deve estar entre -180.0 e 180.0.");
+        }
     }
 
     public boolean cancelar() {
@@ -72,6 +104,16 @@ public class TransacaoPix {
         }
         this.status = StatusTransacao.CANCELADA;
         return true;
+    }
+
+    public String getLocalizacaoFormatada() {
+        if (cidade != null && !cidade.isEmpty()) {
+            return estado != null && !estado.isEmpty() ? cidade + ", " + estado : cidade;
+        }
+        if (latitude != null && longitude != null) {
+            return String.format("%.4f, %.4f", latitude, longitude);
+        }
+        return "Localização não informada";
     }
 
     public UUID getId() {
@@ -120,5 +162,39 @@ public class TransacaoPix {
 
     public void setStatus(StatusTransacao status) {
         this.status = status;
+    }
+
+    public Double getLatitude() {
+        return latitude;
+    }
+
+    public void setLatitude(Double latitude) {
+        validarCoordenadas(latitude, this.longitude);
+        this.latitude = latitude;
+    }
+
+    public Double getLongitude() {
+        return longitude;
+    }
+
+    public void setLongitude(Double longitude) {
+        validarCoordenadas(this.latitude, longitude);
+        this.longitude = longitude;
+    }
+
+    public String getCidade() {
+        return cidade;
+    }
+
+    public void setCidade(String cidade) {
+        this.cidade = cidade != null ? cidade.trim() : null;
+    }
+
+    public String getEstado() {
+        return estado;
+    }
+
+    public void setEstado(String estado) {
+        this.estado = estado != null ? estado.trim() : null;
     }
 }

@@ -86,7 +86,12 @@ public class PixRestController {
                 return ResponseEntity.badRequest().body(Map.of("erro", "Conta de origem não encontrada"));
             }
 
-            TransacaoPix transacao = pixControl.iniciarTransferencia(origem, chaveDestino, valor);
+            Double latitude = payload.get("latitude") != null ? Double.valueOf(payload.get("latitude").toString()) : null;
+            Double longitude = payload.get("longitude") != null ? Double.valueOf(payload.get("longitude").toString()) : null;
+            String cidade = payload.get("cidade") != null ? payload.get("cidade").toString() : null;
+            String estado = payload.get("estado") != null ? payload.get("estado").toString() : null;
+
+            TransacaoPix transacao = pixControl.iniciarTransferencia(origem, chaveDestino, valor, latitude, longitude, cidade, estado);
             return ResponseEntity.ok(transacao);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));

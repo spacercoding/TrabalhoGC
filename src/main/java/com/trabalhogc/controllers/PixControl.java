@@ -16,8 +16,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class PixControl {
+    private static final Logger logger = LoggerFactory.getLogger(PixControl.class);
     private static final double LIMITE_TRANSFERENCIA_NOTURNA = 2000.0;
     private static final LocalTime INICIO_HORARIO_NOTURNO = LocalTime.of(22, 0);
     private static final LocalTime FIM_HORARIO_NOTURNO = LocalTime.of(6, 0);
@@ -188,6 +191,31 @@ public class PixControl {
         return transacao;
     }
 
+    public TransacaoPix agendarTransferencia(ContaBancaria contaOrigem, String chaveDestino,
+            Double valor, LocalDateTime dataAgendamento) {
+        LocalDateTime agora = LocalDateTime.now(ZoneId.of("America/Sao_Paulo"));
+        if (dataAgendamento == null || !dataAgendamento.isAfter(agora)) {
+            throw new IllegalArgumentException("A data do agendamento deve ser futura.");
+        }
+        if (chaveDestino == null || chaveDestino.isBlank()) {
+            throw new IllegalArgumentException("Chave de destino não pode ser nula ou vazia.");
+        }
+        if (repositorioDeTransacoes == null) {
+            throw new IllegalStateException("Repositório de transações não foi inicializado.");
+        }
+
+        ChavePix chave = repositorioDeChaves.buscarPorValor(chaveDestino);
+        ContaBancaria contaDestino = chave != null ? chave.getContaBancaria() : null;
+        if (contaDestino == null) {
+            throw new IllegalArgumentException("Conta de destino não encontrada para a chave fornecida.");
+        }
+
+        TransacaoPix transacao = new TransacaoPix(contaOrigem, contaDestino, valor);
+        transacao.setDataAgendamento(dataAgendamento);
+        adicionarTransacaoAoHistorico(transacao);
+        return transacao;
+    }
+
     public TransacaoPix iniciarTransferencia(ContaBancaria contaOrigem, ContaBancaria contaDestino, double valor) {
         return iniciarTransferencia(contaOrigem, contaDestino, valor, null, null, null, null);
     }
@@ -215,6 +243,10 @@ public class PixControl {
         if (transacao == null || transacao.getStatus() != StatusTransacao.PENDENTE) {
             return false;
         } 
+        if (transacao.getDataAgendamento() != null
+                && LocalDateTime.now(ZoneId.of("America/Sao_Paulo")).isBefore(transacao.getDataAgendamento())) {
+            return false;
+        }
         validarLimiteNoturno(transacao.getValor());
 
         ContaBancaria origem = transacao.getOrigem();
@@ -238,6 +270,36 @@ public class PixControl {
         }
 
         return true;
+    }
+
+    public void executarAgendamentosPendentes() {
+        if (repositorioDeTransacoes == null) {
+            return;
+        }
+        LocalDateTime agora = LocalDateTime.now(ZoneId.of("America/Sao_Paulo"));
+        for (TransacaoPix transacao : repositorioDeTransacoes.buscarPorStatus(StatusTransacao.PENDENTE)) {
+            if (transacao.getDataAgendamento() != null && !transacao.getDataAgendamento().isAfter(agora)) {
+                try {
+                    boolean executada = executarTransacaoPix(transacao.getId());
+                    if (executada) {
+                        logger.info("Pix agendado {} executado com sucesso.", transacao.getId());
+                    } else {
+                        logger.warn("Pix agendado {} permaneceu pendente; verifique saldo e dados da transação.",
+                                transacao.getId());
+                    }
+                } catch (RuntimeException e) {
+                    logger.error("Falha ao executar Pix agendado {}. A próxima execução tentará novamente.",
+                            transacao.getId(), e);
+                }
+            }
+        }
+    }
+
+    public TransacaoPix buscarTransacaoPorId(UUID transacaoId) {
+        if (repositorioDeTransacoes == null || transacaoId == null) {
+            return null;
+        }
+        return repositorioDeTransacoes.buscarPorId(transacaoId);
     }
 
     private void validarLimiteNoturno(Double valor) {
@@ -280,6 +342,58 @@ public class PixControl {
         return cancelou;
     }
 
+    public boolean estornarTransacaoPix(UUID transacaoId, String motivo) {
+        if (transacaoId == null) {
+            throw new IllegalArgumentException("ID da transação não pode ser nulo.");
+        }
+        if (repositorioDeTransacoes == null) {
+            throw new IllegalStateException("Repositório de transações não foi inicializado.");
+        }
+
+        TransacaoPix transacao = repositorioDeTransacoes.buscarPorId(transacaoId);
+        if (transacao == null) {
+            throw new IllegalArgumentException("Transação não encontrada.");
+        }
+
+        if (transacao.getStatus() != StatusTransacao.CONCLUIDA) {
+            throw new IllegalStateException("Apenas transações concluídas podem ser estornadas.");
+        }
+
+        ContaBancaria origem = transacao.getOrigem();
+        ContaBancaria destino = transacao.getDestino();
+
+        if (origem == null || destino == null) {
+            throw new IllegalStateException("Contas associadas à transação não foram encontradas.");
+        }
+
+        if (destino.getSaldo() < transacao.getValor()) {
+            throw new IllegalStateException("Saldo insuficiente na conta de destino para realizar o estorno.");
+        }
+
+        destino.debitar(transacao.getValor());
+        origem.creditar(transacao.getValor());
+
+        boolean estornou = transacao.estornar(motivo);
+        if (estornou) {
+            if (repositorioDeContas != null) {
+                repositorioDeContas.salvar(destino);
+                repositorioDeContas.salvar(origem);
+            }
+            repositorioDeTransacoes.salvar(transacao);
+
+            if (notificacaoControl != null) {
+                notificacaoControl.notificarUsuarioSobreTransacao(origem.getUsuarioId(), transacao);
+                notificacaoControl.notificarUsuarioSobreTransacao(destino.getUsuarioId(), transacao);
+            }
+        }
+
+        return estornou;
+    }
+
+    public boolean estornarTransacaoPix(UUID transacaoId) {
+        return estornarTransacaoPix(transacaoId, "Transação indevida reportada");
+    }
+
     public List<TransacaoPix> listarTodasTransacoes() {
         if (repositorioDeTransacoes == null) {
             return new ArrayList<>();
@@ -288,6 +402,7 @@ public class PixControl {
         todas.addAll(repositorioDeTransacoes.buscarPorStatus(StatusTransacao.PENDENTE));
         todas.addAll(repositorioDeTransacoes.buscarPorStatus(StatusTransacao.CONCLUIDA));
         todas.addAll(repositorioDeTransacoes.buscarPorStatus(StatusTransacao.CANCELADA));
+        todas.addAll(repositorioDeTransacoes.buscarPorStatus(StatusTransacao.ESTORNADA));
         return todas;
     }
 

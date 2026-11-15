@@ -41,6 +41,9 @@ public class TransacaoPix {
     @Column(name = "data_hora", nullable = false)
     private LocalDateTime dataHora;
 
+    @Column(name = "data_agendamento")
+    private LocalDateTime dataAgendamento;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private StatusTransacao status;
@@ -56,6 +59,11 @@ public class TransacaoPix {
 
     @Column(name = "estado")
     private String estado;
+    @Column(name = "motivo_estorno")
+    private String motivoEstorno;
+
+    @Column(name = "data_estorno")
+    private LocalDateTime dataEstorno;
 
     public TransacaoPix() {
     }
@@ -115,6 +123,15 @@ public class TransacaoPix {
         }
         return "Localização não informada";
     }
+    public boolean estornar(String motivo) {
+        if (this.status != StatusTransacao.CONCLUIDA) {
+            return false;
+        }
+        this.status = StatusTransacao.ESTORNADA;
+        this.motivoEstorno = (motivo != null && !motivo.isBlank()) ? motivo : "Transação indevida";
+        this.dataEstorno = LocalDateTime.now();
+        return true;
+    }
 
     public UUID getId() {
         return id;
@@ -154,6 +171,14 @@ public class TransacaoPix {
 
     public void setDataHora(LocalDateTime dataHora) {
         this.dataHora = dataHora;
+    }
+
+    public LocalDateTime getDataAgendamento() {
+        return dataAgendamento;
+    }
+
+    public void setDataAgendamento(LocalDateTime dataAgendamento) {
+        this.dataAgendamento = dataAgendamento;
     }
 
     public StatusTransacao getStatus() {
@@ -196,5 +221,19 @@ public class TransacaoPix {
 
     public void setEstado(String estado) {
         this.estado = estado != null ? estado.trim() : null;
+    public String getMotivoEstorno() {
+        return motivoEstorno;
+    }
+
+    public void setMotivoEstorno(String motivoEstorno) {
+        this.motivoEstorno = motivoEstorno;
+    }
+
+    public LocalDateTime getDataEstorno() {
+        return dataEstorno;
+    }
+
+    public void setDataEstorno(LocalDateTime dataEstorno) {
+        this.dataEstorno = dataEstorno;
     }
 }

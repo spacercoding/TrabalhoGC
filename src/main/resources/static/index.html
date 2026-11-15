@@ -11,7 +11,7 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <!-- Arquivo CSS Externo -->
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261113-pix-agendado-v2">
 </head>
 <body>
 
@@ -76,6 +76,7 @@
             <li><a class="nav-link active" onclick="navigateTo('home')"><i class="fas fa-home"></i> Início</a></li>
             <li><a class="nav-link" onclick="navigateTo('pix')"><i class="fab fa-pix"></i> Área Pix</a></li>
             <li><a class="nav-link" onclick="navigateTo('history')"><i class="fas fa-list-ul"></i> Extrato</a></li>
+            <li><a class="nav-link" onclick="navigateTo('activities')"><i class="fas fa-clock-rotate-left"></i> Atividades</a></li>
         </ul>
         <button class="nav-profile-button" type="button" onclick="navigateTo('account')">
             <i class="fas fa-user"></i>
@@ -96,6 +97,10 @@
         <a class="bottom-nav-item" onclick="navigateTo('history')">
             <i class="fas fa-list-ul"></i>
             <span>Extrato</span>
+        </a>
+        <a class="bottom-nav-item" onclick="navigateTo('activities')">
+            <i class="fas fa-clock-rotate-left"></i>
+            <span>Atividades</span>
         </a>
         <a class="bottom-nav-item" onclick="navigateTo('account')">
             <i class="fas fa-user"></i>
@@ -135,6 +140,10 @@
                 <a class="btn-action" onclick="openModal('enviarPixModal')">
                     <div class="btn-action-icon"><i class="fab fa-pix"></i></div>
                     <span>Pix</span>
+                </a>
+                <a class="btn-action" onclick="abrirModalPixAgendado()">
+                    <div class="btn-action-icon"><i class="fas fa-calendar-check"></i></div>
+                    <span>Agendar Pix</span>
                 </a>
                 <a class="btn-action" onclick="openModal('receberPixModal')">
                     <div class="btn-action-icon"><i class="fas fa-qrcode"></i></div>
@@ -183,6 +192,9 @@
                                 <div class="form-error" id="pixChaveError"></div>
                             </div>
                             <button class="btn-primary-custom" onclick="validarChavePix()">Avançar</button>
+                            <button class="btn-secondary-custom" type="button" style="margin-top: 12px;" onclick="abrirModalPixAgendado()">
+                                <i class="fas fa-calendar-check"></i> Realizar Pix Agendado
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -192,6 +204,58 @@
 
         <!-- ===== PÁGINA HISTÓRICO ===== -->
         <div id="historyPage" class="page">
+            <div class="page-heading">
+                <button class="back-home-button" type="button" onclick="navigateTo('home')" title="Voltar para início" aria-label="Voltar para início">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <h2 class="user-greeting">Extrato da Conta</h2>
+            </div>
+            <div class="card-custom">
+                <div class="card-body-custom">
+                    <div class="row mb-4">
+                        <div class="col-md-4 mb-3 mb-md-0">
+                            <label class="form-label">Período inicial</label>
+                            <input type="date" id="filterDataInicio" class="form-input">
+                        </div>
+                        <div class="col-md-4 mb-3 mb-md-0">
+                            <label class="form-label">Período final</label>
+                            <input type="date" id="filterDataFim" class="form-input">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo de transação</label>
+                            <select id="filterTipo" class="form-input">
+                                <option value="">Tudo</option>
+                                <option value="sent">Saídas</option>
+                                <option value="received">Entradas</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn-secondary-custom" style="margin-bottom: 24px;" onclick="aplicarFiltros()">Aplicar filtros</button>
+                    
+                    <div id="historicoTransacoes"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== PÁGINA DE ATIVIDADES ===== -->
+        <div id="activitiesPage" class="page">
+            <div class="page-heading">
+                <h2 class="user-greeting">Logins e atividades</h2>
+                <button class="btn-secondary-custom" type="button" onclick="carregarHistoricoAtividades()">
+                    <i class="fas fa-rotate"></i> Atualizar
+                </button>
+            </div>
+            <div class="card-custom">
+                <div class="card-body-custom">
+                    <div id="historicoAtividades" class="activity-history-list" aria-live="polite">
+                        <div class="empty-state"><div class="empty-state-text">Carregando atividades...</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== PÁGINA CONTA ===== -->
+        <div id="accountPage" class="page">
             <div class="page-heading">
                 <button class="back-home-button" type="button" onclick="navigateTo('home')" title="Voltar para início" aria-label="Voltar para início">
                     <i class="fas fa-arrow-left"></i>
@@ -333,6 +397,17 @@
                     <label class="form-label">Mensagem (opcional)</label>
                     <input type="text" id="enviarPixDescricao" class="form-input" placeholder="Escreva uma mensagem...">
                 </div>
+                <div class="form-group-custom">
+                    <label class="form-label" for="enviarPixTipo">Quando deseja realizar?</label>
+                    <select id="enviarPixTipo" class="form-input" onchange="atualizarTipoAgendamento()">
+                        <option value="agora">Enviar agora</option>
+                        <option value="agendado">Agendar Pix</option>
+                    </select>
+                </div>
+                <div class="form-group-custom" id="enviarPixDataAgendamentoContainer" style="display: none;">
+                    <label class="form-label" for="enviarPixDataAgendamento">Data e horário</label>
+                    <input type="datetime-local" id="enviarPixDataAgendamento" class="form-input">
+                </div>
             </div>
         </div>
         <div class="modal-footer">
@@ -473,6 +548,6 @@
 </div>
 
 <!-- Arquivo JavaScript Externo -->
-<script src="app.js"></script>
+<script src="app.js?v=20261113-pix-agendado-v2"></script>
 </body>
 </html>

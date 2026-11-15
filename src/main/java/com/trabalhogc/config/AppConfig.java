@@ -75,6 +75,11 @@ public class AppConfig {
     }
 
     @Bean
+    public HistoricoAtividadeControl historicoAtividadeControl(HistoricoAtividadeJpaRepository repository) {
+        return new HistoricoAtividadeControl(repository);
+    }
+
+    @Bean
     public ContaBancariaControl contaBancariaControl(ContaBancariaRepository contaRepository, UsuarioRepository usuarioRepository) {
         return new ContaBancariaControl(contaRepository, usuarioRepository);
     }

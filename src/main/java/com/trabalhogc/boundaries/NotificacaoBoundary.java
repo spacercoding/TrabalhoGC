@@ -1,6 +1,7 @@
 package com.trabalhogc.boundaries;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,7 +13,7 @@ public class NotificacaoBoundary {
 
         public NotificacaoItem(String mensagem) {
             this.mensagem = mensagem;
-            this.dataHora = LocalDateTime.now();
+            this.dataHora = LocalDateTime.now(ZoneId.of("America/Sao_Paulo"));
         }
 
         public String getMensagem() {

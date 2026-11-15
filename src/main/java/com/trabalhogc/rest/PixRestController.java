@@ -1,6 +1,7 @@
 package com.trabalhogc.rest;
 
 import com.trabalhogc.controllers.PixControl;
+import com.trabalhogc.controllers.HistoricoAtividadeControl;
 import com.trabalhogc.model.ChavePix;
 import com.trabalhogc.model.ContaBancaria;
 import com.trabalhogc.model.TipoChavePix;
@@ -9,6 +10,7 @@ import com.trabalhogc.reps.ContaBancariaRepository;
 import com.trabalhogc.reps.ChavePixRepository;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -87,6 +89,8 @@ public class PixRestController {
             }
 
             TransacaoPix transacao = pixControl.iniciarTransferencia(origem, chaveDestino, valor);
+                registrarAtividade(origem.getUsuarioId(), "PIX_INICIADO",
+                    String.format(java.util.Locale.forLanguageTag("pt-BR"), "Transferência Pix de R$ %.2f iniciada.", valor));
             return ResponseEntity.ok(transacao);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
@@ -108,8 +112,17 @@ public class PixRestController {
     @PostMapping("/transacoes/{id}/executar")
     public ResponseEntity<?> executar(@PathVariable UUID id) {
         try {
+            TransacaoPix transacao = pixControl.buscarTransacaoPorId(id);
             boolean sucesso = pixControl.executarTransacaoPix(id);
             if (sucesso) {
+                if (transacao != null) {
+                    registrarAtividade(transacao.getOrigem().getUsuarioId(), "PIX_CONCLUIDO",
+                            "Transferência Pix concluída com sucesso.");
+                    if (!transacao.getOrigem().getUsuarioId().equals(transacao.getDestino().getUsuarioId())) {
+                        registrarAtividade(transacao.getDestino().getUsuarioId(), "PIX_RECEBIDO",
+                                "Pix recebido com sucesso.");
+                    }
+                }
                 return ResponseEntity.ok(Map.of("sucesso", true, "mensagem", "Transação executada com sucesso"));
             } else {
                 return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro", "Não foi possível executar a transação (verifique saldo ou status)"));
@@ -122,8 +135,13 @@ public class PixRestController {
     @PostMapping("/transacoes/{id}/cancelar")
     public ResponseEntity<?> cancelar(@PathVariable UUID id) {
         try {
+            TransacaoPix transacao = pixControl.buscarTransacaoPorId(id);
             boolean sucesso = pixControl.cancelarTransacaoPendente(id);
             if (sucesso) {
+                if (transacao != null) {
+                    registrarAtividade(transacao.getOrigem().getUsuarioId(), "PIX_CANCELADO",
+                            "Transferência Pix pendente cancelada.");
+                }
                 return ResponseEntity.ok(Map.of("sucesso", true, "mensagem", "Transação cancelada com sucesso"));
             } else {
                 return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro", "Transação não pode ser cancelada (não está pendente ou não existe)"));

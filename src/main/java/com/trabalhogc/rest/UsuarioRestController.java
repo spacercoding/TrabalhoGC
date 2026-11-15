@@ -1,9 +1,11 @@
 package com.trabalhogc.rest;
 
 import com.trabalhogc.controllers.UsuarioControl;
+import com.trabalhogc.controllers.HistoricoAtividadeControl;
 import com.trabalhogc.model.Usuario;
 import com.trabalhogc.reps.UsuarioRepository;
 import org.springframework.http.ResponseEntity;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,10 +28,18 @@ public class UsuarioRestController {
 
     private final UsuarioControl usuarioControl;
     private final UsuarioRepository usuarioRepository;
+    private final HistoricoAtividadeControl historicoControl;
 
-    public UsuarioRestController(UsuarioControl usuarioControl, UsuarioRepository usuarioRepository) {
+    @Autowired
+    public UsuarioRestController(UsuarioControl usuarioControl, UsuarioRepository usuarioRepository,
+            HistoricoAtividadeControl historicoControl) {
         this.usuarioControl = usuarioControl;
         this.usuarioRepository = usuarioRepository;
+        this.historicoControl = historicoControl;
+    }
+
+    public UsuarioRestController(UsuarioControl usuarioControl, UsuarioRepository usuarioRepository) {
+        this(usuarioControl, usuarioRepository, null);
     }
 
     @GetMapping
@@ -85,6 +95,7 @@ public class UsuarioRestController {
             dados.setTelefone(payload.get("telefone"));
 
             Usuario atualizado = usuarioControl.atualizarDadosUsuario(id, dados);
+            registrarAtividade(id, "DADOS_ATUALIZADOS", "Dados cadastrais atualizados.");
             return ResponseEntity.ok(atualizado);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
@@ -105,9 +116,18 @@ public class UsuarioRestController {
     public ResponseEntity<?> remover(@PathVariable UUID id) {
         try {
             boolean removido = usuarioControl.removerUsuario(id);
+            if (removido) {
+                registrarAtividade(id, "CONTA_ENCERRADA", "Conta encerrada pelo usuário.");
+            }
             return ResponseEntity.ok(Map.of("sucesso", removido));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+        }
+    }
+
+    private void registrarAtividade(UUID usuarioId, String tipo, String descricao) {
+        if (historicoControl != null) {
+            historicoControl.registrar(usuarioId, tipo, descricao);
         }
     }
 }

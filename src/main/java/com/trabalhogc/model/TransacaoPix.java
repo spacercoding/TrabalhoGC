@@ -13,6 +13,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.UUID;
 
 @Entity
@@ -67,7 +68,7 @@ public class TransacaoPix {
         this.origem = origem;
         this.destino = destino;
         this.valor = valor;
-        this.dataHora = LocalDateTime.now();
+        this.dataHora = LocalDateTime.now(ZoneId.of("America/Sao_Paulo"));
         this.status = StatusTransacao.PENDENTE;
     }
 

@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/notificacoes")
@@ -28,8 +30,14 @@ public class NotificacaoRestController {
     }
 
     @GetMapping
-    public ResponseEntity<List<NotificacaoItem>> listar() {
-        return ResponseEntity.ok(notificacaoBoundary.getHistoricoNotificacoes());
+    public ResponseEntity<List<NotificacaoItem>> listar(@RequestParam(required = false) UUID usuarioId) {
+        List<NotificacaoItem> notificacoes = notificacaoBoundary.getHistoricoNotificacoes();
+        if (usuarioId != null) {
+            notificacoes = notificacoes.stream()
+                .filter(item -> usuarioId.equals(item.getUsuarioId()))
+                .toList();
+        }
+        return ResponseEntity.ok(notificacoes);
     }
 
     @PostMapping
@@ -37,5 +45,18 @@ public class NotificacaoRestController {
         String mensagem = payload.get("mensagem");
         notificacaoBoundary.exibirNotificacaoApp(mensagem);
         return ResponseEntity.ok(Map.of("sucesso", true));
+    }
+
+    @PostMapping("/simular")
+    public ResponseEntity<?> simularEnvio(@RequestBody Map<String, String> payload) {
+        try {
+            NotificacaoItem notificacao = notificacaoControl.simularEnvio(
+                payload.get("canal"),
+                payload.get("destinatario"),
+                payload.get("mensagem"));
+            return ResponseEntity.ok(notificacao);
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(Map.of("erro", exception.getMessage()));
+        }
     }
 }

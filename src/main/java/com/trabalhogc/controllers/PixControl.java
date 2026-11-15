@@ -198,6 +198,7 @@ public class PixControl {
 
         if (notificacaoControl != null && contaOrigem != null) {
             notificacaoControl.notificarUsuarioSobreTransacao(contaOrigem.getUsuarioId(), transacao);
+            notificacaoControl.notificarUsuarioSobreTransacao(contaDestino.getUsuarioId(), transacao);
         }
 
         return transacao;

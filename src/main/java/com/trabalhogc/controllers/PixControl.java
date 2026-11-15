@@ -11,6 +11,7 @@ import com.trabalhogc.reps.ContaBancariaRepository;
 import com.trabalhogc.reps.TransacaoPixRepository;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -230,7 +231,7 @@ public class PixControl {
     }
 
     private void validarLimiteNoturno(Double valor) {
-        LocalTime agora = LocalTime.now();
+        LocalTime agora = LocalTime.now(ZoneId.of("America/Sao_Paulo"));
         boolean horarioNoturno = !agora.isBefore(INICIO_HORARIO_NOTURNO)
                 || agora.isBefore(FIM_HORARIO_NOTURNO);
         if (horarioNoturno && valor != null && valor > LIMITE_TRANSFERENCIA_NOTURNA) {

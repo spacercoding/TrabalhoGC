@@ -2,7 +2,7 @@ package com.trabalhogc.config;
 
 import com.trabalhogc.boundaries.NotificacaoBoundary;
 import com.trabalhogc.controllers.ContaBancariaControl;
-import com.trabalhogc.controllers.HistoricoAtividadeControl;
+import com.trabalhogc.controllers.ContatoControl;
 import com.trabalhogc.controllers.NotificacaoControl;
 import com.trabalhogc.controllers.PixControl;
 import com.trabalhogc.controllers.RelatorioControl;
@@ -11,6 +11,7 @@ import com.trabalhogc.reps.ChavePixRepository;
 import com.trabalhogc.reps.ChavePixRepositoryImplementation;
 import com.trabalhogc.reps.ContaBancariaRepository;
 import com.trabalhogc.reps.ContaBancariaRepositoryInMemory;
+import com.trabalhogc.reps.ContatoRepository;
 import com.trabalhogc.reps.TransacaoPixRepository;
 import com.trabalhogc.reps.TransacaoPixRepositoryInMemory;
 import com.trabalhogc.reps.UsuarioRepository;
@@ -19,7 +20,8 @@ import com.trabalhogc.reps.jpa.ChavePixJpaRepository;
 import com.trabalhogc.reps.jpa.ChavePixRepositoryJpaImpl;
 import com.trabalhogc.reps.jpa.ContaBancariaJpaRepository;
 import com.trabalhogc.reps.jpa.ContaBancariaRepositoryJpaImpl;
-import com.trabalhogc.reps.jpa.HistoricoAtividadeJpaRepository;
+import com.trabalhogc.reps.jpa.ContatoJpaRepository;
+import com.trabalhogc.reps.jpa.ContatoRepositoryJpaImpl;
 import com.trabalhogc.reps.jpa.TransacaoPixJpaRepository;
 import com.trabalhogc.reps.jpa.TransacaoPixRepositoryJpaImpl;
 import com.trabalhogc.reps.jpa.UsuarioJpaRepository;
@@ -88,6 +90,17 @@ public class AppConfig {
                               TransacaoPixRepository transacaoRepository, 
                               NotificacaoControl notificacaoControl) {
         return new PixControl(contaRepository, chaveRepository, transacaoRepository, notificacaoControl);
+    }
+
+    @Bean
+    @Primary
+    public ContatoRepository contatoRepository(ContatoJpaRepository jpa) {
+        return new ContatoRepositoryJpaImpl(jpa);
+    }
+
+    @Bean
+    public ContatoControl contatoControl(ContatoRepository contatoRepository, UsuarioRepository usuarioRepository) {
+        return new ContatoControl(contatoRepository, usuarioRepository);
     }
 
     @Bean

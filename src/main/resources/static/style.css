@@ -726,105 +726,84 @@ body {
 .empty-state-title { font-weight: 600; color: var(--text-dark); margin-bottom: 4px; }
 .empty-state-text { color: var(--text-light); font-size: 14px; }
 
-/* Estilização de Estorno de Transações */
-.badge-estornada {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 8px;
-    font-size: 11px;
-    font-weight: 600;
-    color: #b45309;
-    background-color: #fef3c7;
-    border-radius: 12px;
-    margin-left: 6px;
-}
-
-.badge-pendente {
-    display: inline-block;
-    padding: 2px 8px;
-    font-size: 11px;
-    font-weight: 600;
-    color: #4b5563;
-    background-color: #e5e7eb;
-    border-radius: 12px;
-    margin-left: 6px;
-}
-
-.transaction-amount-container {
+/* ===== CONTATOS PIX ===== */
+.contatos-pix-list {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
+    gap: 10px;
+    max-height: 380px;
+    overflow-y: auto;
 }
 
-.btn-action-estorno {
-    background: transparent;
-    border: 1px solid #ef4444;
-    color: #ef4444;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 3px 8px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    display: inline-flex;
+.contato-item {
+    display: flex;
     align-items: center;
-    gap: 4px;
+    justify-content: space-between;
+    padding: 12px;
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
 }
 
-.btn-action-estorno:hover {
-    background: #ef4444;
-    color: #ffffff;
-}
-
-.transaction-amount.estornada {
-    color: #9ca3af;
-    text-decoration: line-through;
-}
-
-.transaction-icon.estornada {
-    background-color: #fef3c7;
-    color: #b45309;
-}
-
-.transaction-item.item-estornada {
-    opacity: 0.85;
-}
-
-.btn-action-concluir {
-    background: transparent;
-    border: 1px solid #10b981;
-    color: #10b981;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 3px 8px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    display: inline-flex;
+.contato-info {
+    display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 12px;
+    overflow: hidden;
 }
 
-.btn-action-concluir:hover {
-    background: #10b981;
-    color: #ffffff;
+.contato-avatar-large {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #e0e7ff;
+    color: var(--primary-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    flex-shrink: 0;
 }
 
-.btn-action-cancelar {
-    background: transparent;
-    border: 1px solid #6b7280;
-    color: #6b7280;
-    font-size: 11px;
+.contato-detalhes {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.contato-nome {
     font-weight: 600;
-    padding: 3px 8px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: all 0.2s ease;
+    font-size: 14px;
+    color: var(--text-dark);
 }
 
-.btn-action-cancelar:hover {
-    background: #6b7280;
-    color: #ffffff;
+.contato-chave {
+    font-size: 12px;
+    color: var(--text-light);
+}
+
+.contato-badge-tipo {
+    display: inline-block;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 600;
+    border-radius: 4px;
+    background: #f1f5f9;
+    color: var(--text-light);
+    margin-left: 6px;
+}
+
+.btn-remover-contato {
+    background: transparent;
+    color: var(--danger-red);
+    border: none;
+    padding: 6px 8px;
+    font-size: 14px;
+    cursor: pointer;
+    opacity: 0.6;
+}
+
+.btn-remover-contato:hover {
+    opacity: 1;
 }

@@ -3,6 +3,7 @@ let usuariosDatabase = [];
 let chavePixDatabase = [];
 let transacoesDatabase = [];
 let contasDatabase = [];
+let contatosUsuario = [];
 
 const API_BASE_URL =
   window.location.port === "8080"
@@ -244,7 +245,10 @@ function navigateTo(page) {
   if (page === "home") carregarUltimasTransacoes();
   else if (page === "history") carregarHistorico();
   else if (page === "account") carregarDadosConta();
-  else if (page === "pix") carregarMinhasChavesPix();
+  else if (page === "pix") {
+    carregarMinhasChavesPix();
+    carregarContatosUsuario();
+  }
 }
 
 function openModal(modalId) {
@@ -260,6 +264,11 @@ function closeModal(modalId) {
     document.getElementById("enviarPixChave").value = "";
     document.getElementById("enviarPixValor").value = "";
     document.getElementById("enviarPixDescricao").value = "";
+  } else if (modalId === "novoContatoModal") {
+    document.getElementById("novoContatoNome").value = "";
+    document.getElementById("novoContatoChave").value = "";
+    document.getElementById("novoContatoNomeError").classList.remove("show");
+    document.getElementById("novoContatoChaveError").classList.remove("show");
   }
 }
 
@@ -313,6 +322,7 @@ async function enviarPixProximo() {
     nomeDoUsuario(usuarioDestino);
   document.getElementById("enviarPixChaveDisplay").textContent = chave;
   errorElem.classList.remove("show");
+
   document.getElementById("enviarPixStep1").style.display = "none";
   document.getElementById("enviarPixStep2").style.display = "block";
   document.getElementById("enviarPixProximo").style.display = "none";
@@ -469,115 +479,22 @@ async function removerChavePix(valor) {
 
 function renderTransacoes(transacoes, containerId) {
   const container = document.getElementById(containerId);
-  if (!container) return;
   if (transacoes.length === 0) {
     container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-text">Nenhuma movimentação</div></div>`;
   } else {
     container.innerHTML = transacoes
       .map(
-        (t) => {
-          const isEstornada = t.status === "ESTORNADA";
-          const isConcluida = t.status === "CONCLUIDA";
-          const statusBadge = isEstornada
-            ? `<span class="badge-estornada"><i class="fas fa-undo"></i> Estornada</span>`
-            : t.status === "PENDENTE"
-            ? `<span class="badge-pendente">Pendente</span>`
-            : "";
-
-          const botaoEstorno = isConcluida
-            ? `<button class="btn-action-estorno" onclick="solicitarEstorno('${t.id}')" title="Contestar / Estornar transação indevida">
-                 <i class="fas fa-undo"></i> Estornar
-               </button>`
-            : t.status === "PENDENTE"
-            ? `<div class="d-flex gap-1">
-                 <button class="btn-action-concluir" onclick="executarTransacaoPendente('${t.id}')" title="Concluir transação pendente">
-                   <i class="fas fa-check"></i> Concluir
-                 </button>
-                 <button class="btn-action-cancelar" onclick="cancelarTransacaoPendenteFrontend('${t.id}')" title="Cancelar transação pendente">
-                   <i class="fas fa-times"></i>
-                 </button>
-               </div>`
-            : "";
-
-          return `
-            <div class="transaction-item ${isEstornada ? 'item-estornada' : ''}">
-                <div class="transaction-icon ${isEstornada ? 'estornada' : t.tipo}">${isEstornada ? '<i class="fas fa-history"></i>' : (t.tipo === "sent" ? '<i class="fas fa-arrow-up"></i>' : '<i class="fas fa-arrow-down"></i>')}</div>
+        (t) => `
+            <div class="transaction-item">
+                <div class="transaction-icon ${t.tipo}">${t.tipo === "sent" ? '<i class="fas fa-arrow-up"></i>' : '<i class="fas fa-arrow-down"></i>'}</div>
                 <div class="transaction-info">
-                    <div class="transaction-description">${t.descricao} ${statusBadge}</div>
-                    <div class="transaction-date">
-                      ${t.data} - ${t.hora}
-                      ${t.motivoEstorno ? ` • <small class="text-muted">Motivo: ${t.motivoEstorno}</small>` : ''}
-                    </div>
+                    <div class="transaction-description">${t.descricao}</div>
+                    <div class="transaction-date">${t.data} - ${t.hora}</div>
                 </div>
-                <div class="transaction-amount-container">
-                    <div class="transaction-amount ${isEstornada ? 'estornada' : t.tipo}">${t.tipo === "sent" ? "-" : "+"} R$ ${t.valor.toFixed(2).replace(".", ",")}</div>
-                    ${botaoEstorno}
-                </div>
-            </div>`;
-        }
+                <div class="transaction-amount ${t.tipo}">${t.tipo === "sent" ? "-" : "+"} R$ ${t.valor.toFixed(2).replace(".", ",")}</div>
+            </div>`,
       )
       .join("");
-  }
-}
-
-async function solicitarEstorno(transacaoId) {
-  const motivo = prompt(
-    "Informe o motivo do estorno da transação indevida (ex: suspeita de fraude, valor incorreto):",
-    "Suspeita de fraude / transação indevida"
-  );
-  if (motivo === null) return;
-
-  try {
-    const response = await apiFetch(`/api/pix/transacoes/${transacaoId}/estornar`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ motivo: motivo.trim() || "Transação indevida reportada" }),
-    });
-
-    const data = await response.json();
-    if (response.ok && data.sucesso) {
-      showNotification(data.mensagem || "Transação estornada com sucesso!", "success");
-      await atualizarDashboard();
-    } else {
-      showNotification(data.erro || "Não foi possível realizar o estorno.", "error");
-    }
-  } catch (error) {
-    showNotification("Erro ao se comunicar com o servidor.", "error");
-  }
-}
-
-async function executarTransacaoPendente(transacaoId) {
-  try {
-    const response = await apiFetch(`/api/pix/transacoes/${transacaoId}/executar`, {
-      method: "POST",
-    });
-    const data = await response.json();
-    if (response.ok && data.sucesso) {
-      showNotification("Transação concluída com sucesso!", "success");
-      await atualizarDashboard();
-    } else {
-      showNotification(data.erro || "Não foi possível concluir a transação.", "error");
-    }
-  } catch (error) {
-    showNotification("Erro ao processar transação.", "error");
-  }
-}
-
-async function cancelarTransacaoPendenteFrontend(transacaoId) {
-  if (!confirm("Deseja realmente cancelar esta transação pendente?")) return;
-  try {
-    const response = await apiFetch(`/api/pix/transacoes/${transacaoId}/cancelar`, {
-      method: "POST",
-    });
-    const data = await response.json();
-    if (response.ok && data.sucesso) {
-      showNotification("Transação cancelada com sucesso!", "success");
-      await atualizarDashboard();
-    } else {
-      showNotification(data.erro || "Não foi possível cancelar a transação.", "error");
-    }
-  } catch (error) {
-    showNotification("Erro ao cancelar transação.", "error");
   }
 }
 
@@ -731,6 +648,7 @@ async function atualizarDashboard() {
       carregarUltimasTransacoes();
       carregarMinhasChavesPix();
       carregarHistorico();
+      await carregarContatosUsuario();
     }
   } catch (error) {
     console.error("Erro ao carregar dashboard:", error);
@@ -758,6 +676,130 @@ function showNotification(message, type = "success") {
   document.getElementById("notificationText").textContent = message;
   notif.classList.add("show");
   setTimeout(() => notif.classList.remove("show"), 3000);
+}
+
+// ===== GERENCIAMENTO DE CONTATOS PIX =====
+
+async function carregarContatosUsuario() {
+  if (!usuarioLogado) return;
+  try {
+    const response = await apiFetch(`/api/contatos/usuario/${usuarioLogado.id}`);
+    if (response.ok) {
+      contatosUsuario = await response.json();
+      renderizarContatosPix();
+    }
+  } catch (error) {
+    console.error("Erro ao carregar contatos:", error);
+  }
+}
+
+function renderizarContatosPix() {
+  const container = document.getElementById("listaContatosPix");
+  if (!container) return;
+
+  if (!contatosUsuario || contatosUsuario.length === 0) {
+    container.innerHTML = `
+      <div style="text-align: center; padding: 24px 10px; color: var(--text-light);">
+        <i class="fas fa-user-friends" style="font-size: 32px; margin-bottom: 8px; opacity: 0.4;"></i>
+        <p style="margin: 0; font-size: 13px;">Você ainda não possui contatos salvos.</p>
+        <button class="btn-primary-custom" onclick="openModal('novoContatoModal')" style="margin-top: 10px; padding: 6px 14px; font-size: 12px;">+ Adicionar Primeiro Contato</button>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = contatosUsuario.map(contato => {
+    const iniciais = contato.nome ? contato.nome.split(" ").map(p => p[0]).slice(0, 2).join("").toUpperCase() : "PIX";
+    return `
+      <div class="contato-item">
+        <div class="contato-info">
+          <div class="contato-avatar-large">${iniciais}</div>
+          <div class="contato-detalhes">
+            <div class="contato-nome">${contato.nome} <span class="contato-badge-tipo">${contato.tipoChave || 'PIX'}</span></div>
+            <div class="contato-chave">${contato.chavePix}</div>
+          </div>
+        </div>
+        <button class="btn-remover-contato" onclick="removerContatoPix('${contato.id}', '${contato.nome}')" title="Excluir contato">
+          <i class="fas fa-trash-alt"></i>
+        </button>
+      </div>
+    `;
+  }).join("");
+}
+
+async function salvarNovoContato() {
+  const nomeInput = document.getElementById("novoContatoNome");
+  const chaveInput = document.getElementById("novoContatoChave");
+  const tipoInput = document.getElementById("novoContatoTipo");
+
+  const nome = nomeInput.value.trim();
+  const chave = chaveInput.value.trim();
+  const tipo = tipoInput.value;
+
+  const nomeError = document.getElementById("novoContatoNomeError");
+  const chaveError = document.getElementById("novoContatoChaveError");
+
+  nomeError.classList.remove("show");
+  chaveError.classList.remove("show");
+
+  if (!nome) {
+    nomeError.textContent = "Digite o nome do contato";
+    nomeError.classList.add("show");
+    return;
+  }
+
+  if (!chave) {
+    chaveError.textContent = "Digite a chave Pix";
+    chaveError.classList.add("show");
+    return;
+  }
+
+  try {
+    const response = await apiFetch("/api/contatos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        usuarioId: usuarioLogado.id,
+        nome: nome,
+        chavePix: chave,
+        tipo: tipo
+      })
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+      showNotification(result.erro || "Não foi possível salvar o contato", "error");
+      return;
+    }
+
+    showNotification(`Contato "${nome}" salvo com sucesso!`, "success");
+    closeModal("novoContatoModal");
+    await carregarContatosUsuario();
+  } catch (error) {
+    showNotification("Erro ao conectar com o servidor.", "error");
+  }
+}
+
+async function removerContatoPix(contatoId, nome) {
+  if (!confirm(`Deseja remover "${nome}" dos seus contatos Pix?`)) {
+    return;
+  }
+
+  try {
+    const response = await apiFetch(`/api/contatos/${contatoId}?usuarioId=${usuarioLogado.id}`, {
+      method: "DELETE"
+    });
+
+    if (response.ok) {
+      showNotification(`Contato "${nome}" removido.`, "success");
+      await carregarContatosUsuario();
+    } else {
+      const err = await response.json().catch(() => ({}));
+      showNotification(err.erro || "Erro ao remover contato", "error");
+    }
+  } catch (error) {
+    showNotification("Erro ao conectar com o servidor.", "error");
+  }
 }
 
 document.addEventListener("DOMContentLoaded", () => {

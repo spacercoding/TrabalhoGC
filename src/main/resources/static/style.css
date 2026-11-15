@@ -726,42 +726,105 @@ body {
 .empty-state-title { font-weight: 600; color: var(--text-dark); margin-bottom: 4px; }
 .empty-state-text { color: var(--text-light); font-size: 14px; }
 
-.activity-history-list {
-    display: grid;
-    gap: 12px;
+/* Estilização de Estorno de Transações */
+.badge-estornada {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #b45309;
+    background-color: #fef3c7;
+    border-radius: 12px;
+    margin-left: 6px;
 }
 
-.activity-history-item {
-    padding: 16px;
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
-    background: var(--surface-color);
+.badge-pendente {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #4b5563;
+    background-color: #e5e7eb;
+    border-radius: 12px;
+    margin-left: 6px;
 }
 
-.activity-history-item strong {
-    display: block;
-    color: var(--text-dark);
-    margin-bottom: 4px;
+.transaction-amount-container {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
 }
 
-.activity-history-item p {
-    color: var(--text-light);
-    font-size: 14px;
-    margin-bottom: 6px;
+.btn-action-estorno {
+    background: transparent;
+    border: 1px solid #ef4444;
+    color: #ef4444;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
 }
 
-.activity-history-item time {
-    color: var(--text-light);
-    font-size: 12px;
+.btn-action-estorno:hover {
+    background: #ef4444;
+    color: #ffffff;
 }
 
-#historyPage .activity-history-list + .empty-state-text {
-    #activitiesPage .activity-history-list + .empty-state-text {
-    text-align: center;
+.transaction-amount.estornada {
+    color: #9ca3af;
+    text-decoration: line-through;
 }
 
-#historyPage .card-header-custom .btn-secondary-custom {
-    width: auto;
-    padding: 8px 12px;
-    font-size: 13px;
+.transaction-icon.estornada {
+    background-color: #fef3c7;
+    color: #b45309;
+}
+
+.transaction-item.item-estornada {
+    opacity: 0.85;
+}
+
+.btn-action-concluir {
+    background: transparent;
+    border: 1px solid #10b981;
+    color: #10b981;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.btn-action-concluir:hover {
+    background: #10b981;
+    color: #ffffff;
+}
+
+.btn-action-cancelar {
+    background: transparent;
+    border: 1px solid #6b7280;
+    color: #6b7280;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-action-cancelar:hover {
+    background: #6b7280;
+    color: #ffffff;
 }

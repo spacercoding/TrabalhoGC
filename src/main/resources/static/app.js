@@ -243,7 +243,6 @@ function navigateTo(page) {
 
   if (page === "home") carregarUltimasTransacoes();
   else if (page === "history") carregarHistorico();
-  else if (page === "activities") carregarHistoricoAtividades();
   else if (page === "account") carregarDadosConta();
   else if (page === "pix") carregarMinhasChavesPix();
 }
@@ -470,22 +469,115 @@ async function removerChavePix(valor) {
 
 function renderTransacoes(transacoes, containerId) {
   const container = document.getElementById(containerId);
+  if (!container) return;
   if (transacoes.length === 0) {
     container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-text">Nenhuma movimentação</div></div>`;
   } else {
     container.innerHTML = transacoes
       .map(
-        (t) => `
-            <div class="transaction-item">
-                <div class="transaction-icon ${t.tipo}">${t.tipo === "sent" ? '<i class="fas fa-arrow-up"></i>' : '<i class="fas fa-arrow-down"></i>'}</div>
+        (t) => {
+          const isEstornada = t.status === "ESTORNADA";
+          const isConcluida = t.status === "CONCLUIDA";
+          const statusBadge = isEstornada
+            ? `<span class="badge-estornada"><i class="fas fa-undo"></i> Estornada</span>`
+            : t.status === "PENDENTE"
+            ? `<span class="badge-pendente">Pendente</span>`
+            : "";
+
+          const botaoEstorno = isConcluida
+            ? `<button class="btn-action-estorno" onclick="solicitarEstorno('${t.id}')" title="Contestar / Estornar transação indevida">
+                 <i class="fas fa-undo"></i> Estornar
+               </button>`
+            : t.status === "PENDENTE"
+            ? `<div class="d-flex gap-1">
+                 <button class="btn-action-concluir" onclick="executarTransacaoPendente('${t.id}')" title="Concluir transação pendente">
+                   <i class="fas fa-check"></i> Concluir
+                 </button>
+                 <button class="btn-action-cancelar" onclick="cancelarTransacaoPendenteFrontend('${t.id}')" title="Cancelar transação pendente">
+                   <i class="fas fa-times"></i>
+                 </button>
+               </div>`
+            : "";
+
+          return `
+            <div class="transaction-item ${isEstornada ? 'item-estornada' : ''}">
+                <div class="transaction-icon ${isEstornada ? 'estornada' : t.tipo}">${isEstornada ? '<i class="fas fa-history"></i>' : (t.tipo === "sent" ? '<i class="fas fa-arrow-up"></i>' : '<i class="fas fa-arrow-down"></i>')}</div>
                 <div class="transaction-info">
-                    <div class="transaction-description">${t.descricao}</div>
-                    <div class="transaction-date">${t.data} - ${t.hora}</div>
+                    <div class="transaction-description">${t.descricao} ${statusBadge}</div>
+                    <div class="transaction-date">
+                      ${t.data} - ${t.hora}
+                      ${t.motivoEstorno ? ` • <small class="text-muted">Motivo: ${t.motivoEstorno}</small>` : ''}
+                    </div>
                 </div>
-                <div class="transaction-amount ${t.tipo}">${t.tipo === "sent" ? "-" : "+"} R$ ${t.valor.toFixed(2).replace(".", ",")}</div>
-            </div>`,
+                <div class="transaction-amount-container">
+                    <div class="transaction-amount ${isEstornada ? 'estornada' : t.tipo}">${t.tipo === "sent" ? "-" : "+"} R$ ${t.valor.toFixed(2).replace(".", ",")}</div>
+                    ${botaoEstorno}
+                </div>
+            </div>`;
+        }
       )
       .join("");
+  }
+}
+
+async function solicitarEstorno(transacaoId) {
+  const motivo = prompt(
+    "Informe o motivo do estorno da transação indevida (ex: suspeita de fraude, valor incorreto):",
+    "Suspeita de fraude / transação indevida"
+  );
+  if (motivo === null) return;
+
+  try {
+    const response = await apiFetch(`/api/pix/transacoes/${transacaoId}/estornar`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ motivo: motivo.trim() || "Transação indevida reportada" }),
+    });
+
+    const data = await response.json();
+    if (response.ok && data.sucesso) {
+      showNotification(data.mensagem || "Transação estornada com sucesso!", "success");
+      await atualizarDashboard();
+    } else {
+      showNotification(data.erro || "Não foi possível realizar o estorno.", "error");
+    }
+  } catch (error) {
+    showNotification("Erro ao se comunicar com o servidor.", "error");
+  }
+}
+
+async function executarTransacaoPendente(transacaoId) {
+  try {
+    const response = await apiFetch(`/api/pix/transacoes/${transacaoId}/executar`, {
+      method: "POST",
+    });
+    const data = await response.json();
+    if (response.ok && data.sucesso) {
+      showNotification("Transação concluída com sucesso!", "success");
+      await atualizarDashboard();
+    } else {
+      showNotification(data.erro || "Não foi possível concluir a transação.", "error");
+    }
+  } catch (error) {
+    showNotification("Erro ao processar transação.", "error");
+  }
+}
+
+async function cancelarTransacaoPendenteFrontend(transacaoId) {
+  if (!confirm("Deseja realmente cancelar esta transação pendente?")) return;
+  try {
+    const response = await apiFetch(`/api/pix/transacoes/${transacaoId}/cancelar`, {
+      method: "POST",
+    });
+    const data = await response.json();
+    if (response.ok && data.sucesso) {
+      showNotification("Transação cancelada com sucesso!", "success");
+      await atualizarDashboard();
+    } else {
+      showNotification(data.erro || "Não foi possível cancelar a transação.", "error");
+    }
+  } catch (error) {
+    showNotification("Erro ao cancelar transação.", "error");
   }
 }
 
@@ -657,63 +749,6 @@ async function carregarHistorico() {
     renderTransacoes(transacoes, "historicoTransacoes");
   } catch (error) {
     showNotification("Erro ao carregar histórico", "error");
-  }
-  await carregarHistoricoAtividades();
-}
-
-async function carregarHistoricoAtividades() {
-  const container = document.getElementById("historicoAtividades");
-  if (!container || !usuarioLogado?.id) return;
-
-  container.textContent = "Carregando atividades...";
-  try {
-    const response = await apiFetch(
-      `/api/historico/usuario/${encodeURIComponent(usuarioLogado.id)}`,
-    );
-    if (!response.ok) throw new Error("Não foi possível consultar o histórico");
-
-    const atividades = await response.json();
-    container.replaceChildren();
-    if (atividades.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "empty-state-text";
-      empty.textContent = "Nenhum login ou atividade registrada ainda.";
-      container.appendChild(empty);
-      return;
-    }
-
-    const nomesAtividade = {
-      LOGIN: "Login",
-      LOGIN_FALHOU: "Tentativa de login",
-      CADASTRO: "Cadastro",
-      DADOS_ATUALIZADOS: "Dados atualizados",
-      SENHA_ALTERADA: "Senha alterada",
-      CONTA_ENCERRADA: "Conta encerrada",
-      PIX_INICIADO: "Pix iniciado",
-      PIX_CONCLUIDO: "Pix concluído",
-      PIX_RECEBIDO: "Pix recebido",
-      PIX_CANCELADO: "Pix cancelado",
-    };
-
-    atividades.forEach((atividade) => {
-      const item = document.createElement("article");
-      item.className = "activity-history-item";
-
-      const titulo = document.createElement("strong");
-      titulo.textContent = nomesAtividade[atividade.tipo] || atividade.tipo;
-      const descricao = document.createElement("p");
-      descricao.textContent = atividade.descricao;
-      const data = document.createElement("time");
-      data.dateTime = atividade.dataHora;
-      data.textContent = atividade.dataHora
-        ? new Date(atividade.dataHora).toLocaleString("pt-BR")
-        : "Data indisponível";
-
-      item.append(titulo, descricao, data);
-      container.appendChild(item);
-    });
-  } catch (error) {
-    container.textContent = "Não foi possível carregar o histórico de atividades.";
   }
 }
 

@@ -12,6 +12,10 @@ import com.trabalhogc.reps.UsuarioRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.Statement;
+
 @Component
 public class DataInitializer implements CommandLineRunner {
 
@@ -20,21 +24,32 @@ public class DataInitializer implements CommandLineRunner {
     private final UsuarioControl usuarioControl;
     private final ContaBancariaControl contaControl;
     private final PixControl pixControl;
+    private final DataSource dataSource;
 
     public DataInitializer(UsuarioRepository usuarioRepository,
                            ContaBancariaRepository contaRepository,
                            UsuarioControl usuarioControl,
                            ContaBancariaControl contaControl,
-                           PixControl pixControl) {
+                           PixControl pixControl,
+                           DataSource dataSource) {
         this.usuarioRepository = usuarioRepository;
         this.contaRepository = contaRepository;
         this.usuarioControl = usuarioControl;
         this.contaControl = contaControl;
         this.pixControl = pixControl;
+        this.dataSource = dataSource;
     }
 
     @Override
     public void run(String... args) throws Exception {
+        if (dataSource != null) {
+            try (Connection conn = dataSource.getConnection();
+                 Statement stmt = conn.createStatement()) {
+                stmt.execute("ALTER TABLE tb_transacao_pix DROP CONSTRAINT IF EXISTS tb_transacao_pix_status_check");
+            } catch (Exception ignored) {
+            }
+        }
+
         if (usuarioRepository.listarTodos().isEmpty()) {
             // Criar Usuário 1
             Usuario u1 = usuarioControl.cadastrarUsuario("Ana Silva", "11144477735", "ana.silva@email.com", "(11) 98765-4321", "123456");

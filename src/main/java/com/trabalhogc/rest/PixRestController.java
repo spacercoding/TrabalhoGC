@@ -34,20 +34,12 @@ public class PixRestController {
     private final PixControl pixControl;
     private final ContaBancariaRepository contaRepository;
     private final ChavePixRepository chaveRepository;
-    private final HistoricoAtividadeControl historicoControl;
-
-    @Autowired
-    public PixRestController(PixControl pixControl, ContaBancariaRepository contaRepository,
-            ChavePixRepository chaveRepository, HistoricoAtividadeControl historicoControl) {
-        this.pixControl = pixControl;
-        this.contaRepository = contaRepository;
-        this.chaveRepository = chaveRepository;
-        this.historicoControl = historicoControl;
-    }
 
     public PixRestController(PixControl pixControl, ContaBancariaRepository contaRepository,
             ChavePixRepository chaveRepository) {
-        this(pixControl, contaRepository, chaveRepository, null);
+        this.pixControl = pixControl;
+        this.contaRepository = contaRepository;
+        this.chaveRepository = chaveRepository;
     }
 
     @PostMapping("/chaves/gerar-aleatoria")
@@ -159,9 +151,18 @@ public class PixRestController {
         }
     }
 
-    private void registrarAtividade(UUID usuarioId, String tipo, String descricao) {
-        if (historicoControl != null) {
-            historicoControl.registrar(usuarioId, tipo, descricao);
+    @PostMapping("/transacoes/{id}/estornar")
+    public ResponseEntity<?> estornar(@PathVariable UUID id, @RequestBody(required = false) Map<String, String> payload) {
+        try {
+            String motivo = payload != null ? payload.get("motivo") : null;
+            boolean sucesso = pixControl.estornarTransacaoPix(id, motivo);
+            if (sucesso) {
+                return ResponseEntity.ok(Map.of("sucesso", true, "mensagem", "Transação estornada com sucesso. Saldo restituído."));
+            } else {
+                return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro", "Não foi possível estornar a transação."));
+            }
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro", e.getMessage()));
         }
     }
 }

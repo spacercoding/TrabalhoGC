@@ -11,6 +11,7 @@ import com.trabalhogc.reps.ChavePixRepository;
 import com.trabalhogc.reps.ChavePixRepositoryImplementation;
 import com.trabalhogc.reps.ContaBancariaRepository;
 import com.trabalhogc.reps.ContaBancariaRepositoryInMemory;
+import com.trabalhogc.reps.ContatoRepository;
 import com.trabalhogc.reps.TransacaoPixRepository;
 import com.trabalhogc.reps.TransacaoPixRepositoryInMemory;
 import com.trabalhogc.reps.UsuarioRepository;
@@ -88,6 +89,17 @@ public class AppConfig {
                               TransacaoPixRepository transacaoRepository, 
                               NotificacaoControl notificacaoControl) {
         return new PixControl(contaRepository, chaveRepository, transacaoRepository, notificacaoControl);
+    }
+
+    @Bean
+    @Primary
+    public ContatoRepository contatoRepository(ContatoJpaRepository jpa) {
+        return new ContatoRepositoryJpaImpl(jpa);
+    }
+
+    @Bean
+    public ContatoControl contatoControl(ContatoRepository contatoRepository, UsuarioRepository usuarioRepository) {
+        return new ContatoControl(contatoRepository, usuarioRepository);
     }
 
     @Bean

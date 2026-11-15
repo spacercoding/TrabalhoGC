@@ -48,6 +48,12 @@ public class TransacaoPix {
     @Column(name = "status", nullable = false)
     private StatusTransacao status;
 
+    @Column(name = "motivo_estorno")
+    private String motivoEstorno;
+
+    @Column(name = "data_estorno")
+    private LocalDateTime dataEstorno;
+
     public TransacaoPix() {
     }
 
@@ -74,6 +80,16 @@ public class TransacaoPix {
             return false;
         }
         this.status = StatusTransacao.CANCELADA;
+        return true;
+    }
+
+    public boolean estornar(String motivo) {
+        if (this.status != StatusTransacao.CONCLUIDA) {
+            return false;
+        }
+        this.status = StatusTransacao.ESTORNADA;
+        this.motivoEstorno = (motivo != null && !motivo.isBlank()) ? motivo : "Transação indevida";
+        this.dataEstorno = LocalDateTime.now();
         return true;
     }
 
@@ -131,5 +147,21 @@ public class TransacaoPix {
 
     public void setStatus(StatusTransacao status) {
         this.status = status;
+    }
+
+    public String getMotivoEstorno() {
+        return motivoEstorno;
+    }
+
+    public void setMotivoEstorno(String motivoEstorno) {
+        this.motivoEstorno = motivoEstorno;
+    }
+
+    public LocalDateTime getDataEstorno() {
+        return dataEstorno;
+    }
+
+    public void setDataEstorno(LocalDateTime dataEstorno) {
+        this.dataEstorno = dataEstorno;
     }
 }

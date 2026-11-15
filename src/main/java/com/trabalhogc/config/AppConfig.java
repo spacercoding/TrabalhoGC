@@ -30,6 +30,9 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import com.trabalhogc.controllers.ContatoControl;
+import com.trabalhogc.reps.jpa.ContatoJpaRepository;
+import com.trabalhogc.reps.jpa.ContatoRepositoryJpaImpl;
 
 @Configuration
 public class AppConfig {

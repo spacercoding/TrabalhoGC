@@ -11,6 +11,7 @@ import com.trabalhogc.reps.ContaBancariaRepository;
 import com.trabalhogc.reps.TransacaoPixRepository;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.Clock;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,13 +23,14 @@ import org.slf4j.LoggerFactory;
 public class PixControl {
     private static final Logger logger = LoggerFactory.getLogger(PixControl.class);
     private static final double LIMITE_TRANSFERENCIA_NOTURNA = 2000.0;
-    private static final LocalTime INICIO_HORARIO_NOTURNO = LocalTime.of(22, 0);
+    private static final LocalTime INICIO_HORARIO_NOTURNO = LocalTime.of(21, 0);
     private static final LocalTime FIM_HORARIO_NOTURNO = LocalTime.of(6, 0);
     private ContaBancariaRepository repositorioDeContas;
     private ChavePixRepository repositorioDeChaves;
     private TransacaoPixRepository repositorioDeTransacoes;
     private NotificacaoControl notificacaoControl;
     private ReciboPix recibo;
+    private Clock clock;
 
     public PixControl(ContaBancariaRepository repositorioDeContas, ChavePixRepository repositorioDeChaves) {
         this(repositorioDeContas, repositorioDeChaves, null, null);
@@ -44,10 +46,20 @@ public class PixControl {
             ChavePixRepository repositorioDeChaves,
             TransacaoPixRepository repositorioDeTransacoes,
             NotificacaoControl notificacaoControl) {
+        this(repositorioDeContas, repositorioDeChaves, repositorioDeTransacoes, notificacaoControl,
+                Clock.system(ZoneId.of("America/Sao_Paulo")));
+    }
+
+    public PixControl(ContaBancariaRepository repositorioDeContas,
+            ChavePixRepository repositorioDeChaves,
+            TransacaoPixRepository repositorioDeTransacoes,
+            NotificacaoControl notificacaoControl,
+            Clock clock) {
         this.repositorioDeContas = repositorioDeContas;
         this.repositorioDeChaves = repositorioDeChaves;
         this.repositorioDeTransacoes = repositorioDeTransacoes;
         this.notificacaoControl = notificacaoControl;
+        this.clock = clock;
         this.recibo = new ReciboPix(0, "", "", "", "");
     }
 
@@ -303,12 +315,12 @@ public class PixControl {
     }
 
     private void validarLimiteNoturno(Double valor) {
-        LocalTime agora = LocalTime.now(ZoneId.of("America/Sao_Paulo"));
+        LocalTime agora = LocalTime.now(clock);
         boolean horarioNoturno = !agora.isBefore(INICIO_HORARIO_NOTURNO)
                 || agora.isBefore(FIM_HORARIO_NOTURNO);
         if (horarioNoturno && valor != null && valor > LIMITE_TRANSFERENCIA_NOTURNA) {
             throw new IllegalArgumentException(
-                    "Após as 22:00, transferências acima de R$ 2.000,00 não são permitidas.");
+                    "Após as 21:00, transferências acima de R$ 2.000,00 não são permitidas.");
         }
     }
 

@@ -220,7 +220,7 @@ public class TransacaoPix {
     }
 
     public void setEstado(String estado) {
-        this.estado = estado != null ? estado.trim() : null;
+        this.estado = estado != null ? estado.trim() : null;}
     public String getMotivoEstorno() {
         return motivoEstorno;
     }

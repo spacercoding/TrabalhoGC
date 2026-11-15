@@ -67,6 +67,7 @@ public class UsuarioRestController {
             String senha = payload.get("senha");
 
             Usuario novo = usuarioControl.cadastrarUsuario(nome, documento, email, telefone, senha);
+            registrarAtividade(novo.getId(), "CADASTRO", "Cadastro de usuário realizado.");
             return ResponseEntity.ok(novo);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
@@ -80,8 +81,12 @@ public class UsuarioRestController {
         Usuario usuario = usuarioRepository.buscarPorEmail(email);
 
         if (usuario == null || usuario.getSenha() == null || !usuario.getSenha().equals(senha)) {
+            if (usuario != null) {
+                registrarAtividade(usuario.getId(), "LOGIN_FALHOU", "Tentativa de login não autorizada.");
+            }
             return ResponseEntity.status(401).body(Map.of("erro", "Email ou senha incorretos"));
         }
+        registrarAtividade(usuario.getId(), "LOGIN", "Login realizado com sucesso.");
         return ResponseEntity.ok(usuario);
     }
 
@@ -106,6 +111,7 @@ public class UsuarioRestController {
     public ResponseEntity<?> alterarSenha(@PathVariable UUID id, @RequestBody Map<String, String> payload) {
         try {
             usuarioControl.alterarSenha(id, payload.get("senhaAtual"), payload.get("novaSenha"));
+            registrarAtividade(id, "SENHA_ALTERADA", "Senha alterada com sucesso.");
             return ResponseEntity.ok(Map.of("sucesso", true));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));

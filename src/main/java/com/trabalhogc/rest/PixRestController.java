@@ -34,12 +34,20 @@ public class PixRestController {
     private final PixControl pixControl;
     private final ContaBancariaRepository contaRepository;
     private final ChavePixRepository chaveRepository;
+    private final HistoricoAtividadeControl historicoControl;
 
+    @Autowired
     public PixRestController(PixControl pixControl, ContaBancariaRepository contaRepository,
-            ChavePixRepository chaveRepository) {
+            ChavePixRepository chaveRepository, HistoricoAtividadeControl historicoControl) {
         this.pixControl = pixControl;
         this.contaRepository = contaRepository;
         this.chaveRepository = chaveRepository;
+        this.historicoControl = historicoControl;
+    }
+
+    public PixRestController(PixControl pixControl, ContaBancariaRepository contaRepository,
+            ChavePixRepository chaveRepository) {
+        this(pixControl, contaRepository, chaveRepository, null);
     }
 
     @PostMapping("/chaves/gerar-aleatoria")
@@ -97,6 +105,29 @@ public class PixRestController {
         }
     }
 
+    @PostMapping("/agendar")
+    public ResponseEntity<?> agendar(@RequestBody Map<String, Object> payload) {
+        try {
+            UUID contaOrigemId = UUID.fromString((String) payload.get("contaOrigemId"));
+            String chaveDestino = (String) payload.get("chaveDestino");
+            Double valor = Double.valueOf(payload.get("valor").toString());
+            LocalDateTime dataAgendamento = LocalDateTime.parse((String) payload.get("dataAgendamento"));
+
+            ContaBancaria origem = contaRepository.buscarPorId(contaOrigemId);
+            if (origem == null) {
+                return ResponseEntity.badRequest().body(Map.of("erro", "Conta de origem não encontrada"));
+            }
+
+            TransacaoPix transacao = pixControl.agendarTransferencia(origem, chaveDestino, valor, dataAgendamento);
+            registrarAtividade(origem.getUsuarioId(), "PIX_AGENDADO",
+                    String.format(java.util.Locale.forLanguageTag("pt-BR"),
+                            "Pix de R$ %.2f agendado para %s.", valor, dataAgendamento));
+            return ResponseEntity.ok(transacao);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+        }
+    }
+
     @GetMapping("/transacoes")
     public ResponseEntity<List<TransacaoPix>> listarTransacoes() {
         return ResponseEntity.ok(pixControl.listarTodasTransacoes());
@@ -125,7 +156,7 @@ public class PixRestController {
                 }
                 return ResponseEntity.ok(Map.of("sucesso", true, "mensagem", "Transação executada com sucesso"));
             } else {
-                return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro", "Não foi possível executar a transação (verifique saldo ou status)"));
+                return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro", "Não foi possível executar a transação (verifique saldo, status ou data agendada)"));
             }
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
@@ -151,6 +182,11 @@ public class PixRestController {
         }
     }
 
+    private void registrarAtividade(UUID usuarioId, String tipo, String descricao) {
+        if (historicoControl != null) {
+            historicoControl.registrar(usuarioId, tipo, descricao);
+        }
+    }
     @PostMapping("/transacoes/{id}/estornar")
     public ResponseEntity<?> estornar(@PathVariable UUID id, @RequestBody(required = false) Map<String, String> payload) {
         try {

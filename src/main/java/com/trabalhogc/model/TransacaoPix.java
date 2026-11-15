@@ -41,6 +41,9 @@ public class TransacaoPix {
     @Column(name = "data_hora", nullable = false)
     private LocalDateTime dataHora;
 
+    @Column(name = "data_agendamento")
+    private LocalDateTime dataAgendamento;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private StatusTransacao status;
@@ -128,6 +131,14 @@ public class TransacaoPix {
 
     public void setDataHora(LocalDateTime dataHora) {
         this.dataHora = dataHora;
+    }
+
+    public LocalDateTime getDataAgendamento() {
+        return dataAgendamento;
+    }
+
+    public void setDataAgendamento(LocalDateTime dataAgendamento) {
+        this.dataAgendamento = dataAgendamento;
     }
 
     public StatusTransacao getStatus() {

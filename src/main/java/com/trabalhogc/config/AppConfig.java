@@ -2,7 +2,7 @@ package com.trabalhogc.config;
 
 import com.trabalhogc.boundaries.NotificacaoBoundary;
 import com.trabalhogc.controllers.ContaBancariaControl;
-import com.trabalhogc.controllers.ContatoControl;
+import com.trabalhogc.controllers.HistoricoAtividadeControl;
 import com.trabalhogc.controllers.NotificacaoControl;
 import com.trabalhogc.controllers.PixControl;
 import com.trabalhogc.controllers.RelatorioControl;
@@ -20,8 +20,7 @@ import com.trabalhogc.reps.jpa.ChavePixJpaRepository;
 import com.trabalhogc.reps.jpa.ChavePixRepositoryJpaImpl;
 import com.trabalhogc.reps.jpa.ContaBancariaJpaRepository;
 import com.trabalhogc.reps.jpa.ContaBancariaRepositoryJpaImpl;
-import com.trabalhogc.reps.jpa.ContatoJpaRepository;
-import com.trabalhogc.reps.jpa.ContatoRepositoryJpaImpl;
+import com.trabalhogc.reps.jpa.HistoricoAtividadeJpaRepository;
 import com.trabalhogc.reps.jpa.TransacaoPixJpaRepository;
 import com.trabalhogc.reps.jpa.TransacaoPixRepositoryJpaImpl;
 import com.trabalhogc.reps.jpa.UsuarioJpaRepository;

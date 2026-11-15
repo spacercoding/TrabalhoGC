@@ -161,6 +161,11 @@ public class PixControl {
     }
 
     public TransacaoPix iniciarTransferencia(ContaBancaria contaOrigem, String chaveDestino, Double valor) {
+        return iniciarTransferencia(contaOrigem, chaveDestino, valor, null, null, null, null);
+    }
+
+    public TransacaoPix iniciarTransferencia(ContaBancaria contaOrigem, String chaveDestino, Double valor,
+            Double latitude, Double longitude, String cidade, String estado) {
         if (repositorioDeTransacoes == null) {
             throw new IllegalStateException("Repositório de transações não foi inicializado.");
         }
@@ -176,7 +181,7 @@ public class PixControl {
             throw new IllegalArgumentException("Conta de destino não encontrada para a chave fornecida.");
         }
 
-        TransacaoPix transacao = new TransacaoPix(contaOrigem, contaDestino, valor);
+        TransacaoPix transacao = new TransacaoPix(contaOrigem, contaDestino, valor, latitude, longitude, cidade, estado);
         adicionarTransacaoAoHistorico(transacao);
 
         if (notificacaoControl != null && contaOrigem != null) {
@@ -212,11 +217,16 @@ public class PixControl {
     }
 
     public TransacaoPix iniciarTransferencia(ContaBancaria contaOrigem, ContaBancaria contaDestino, double valor) {
+        return iniciarTransferencia(contaOrigem, contaDestino, valor, null, null, null, null);
+    }
+
+    public TransacaoPix iniciarTransferencia(ContaBancaria contaOrigem, ContaBancaria contaDestino, double valor,
+            Double latitude, Double longitude, String cidade, String estado) {
         if (repositorioDeTransacoes == null) {
             throw new IllegalStateException("Repositório de transações não foi inicializado.");
         }
         validarLimiteNoturno(valor);
-        TransacaoPix transacao = new TransacaoPix(contaOrigem, contaDestino, valor);
+        TransacaoPix transacao = new TransacaoPix(contaOrigem, contaDestino, valor, latitude, longitude, cidade, estado);
         adicionarTransacaoAoHistorico(transacao);
         return transacao;
     }

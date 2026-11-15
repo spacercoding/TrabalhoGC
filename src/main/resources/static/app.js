@@ -61,10 +61,6 @@ async function carregarDadosPersistidos() {
     hora: transacao.dataHora
       ? new Date(transacao.dataHora).toLocaleTimeString("pt-BR")
       : "",
-    dataAgendamento: transacao.dataAgendamento
-      ? new Date(transacao.dataAgendamento).toLocaleString("pt-BR")
-      : "",
-    status: transacao.status,
   }));
   chavePixDatabase = contasDatabase.flatMap((conta) =>
     (conta.chavesPix || []).map((chave) => ({
@@ -343,6 +339,25 @@ async function enviarPixProximo() {
     nomeDoUsuario(usuarioDestino);
   document.getElementById("enviarPixChaveDisplay").textContent = chave;
   errorElem.classList.remove("show");
+
+  const locElem = document.getElementById("enviarPixLocalizacao");
+  if (locElem) {
+    locElem.textContent = "Detectando localização...";
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          locElem.textContent = `Localização detectada (${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)})`;
+        },
+        () => {
+          locElem.textContent = "Fortaleza, CE (Padrão)";
+        },
+        { timeout: 2000 },
+      );
+    } else {
+      locElem.textContent = "Fortaleza, CE (Padrão)";
+    }
+  }
+
   document.getElementById("enviarPixStep1").style.display = "none";
   document.getElementById("enviarPixStep2").style.display = "block";
   document.getElementById("enviarPixProximo").style.display = "none";
@@ -373,8 +388,25 @@ async function confirmarEnviarPix() {
   }
 
   try {
+    let latitude = -3.7319;
+    let longitude = -38.5267;
+    let cidade = "Fortaleza";
+    let estado = "CE";
+
+    if (navigator.geolocation) {
+      try {
+        const pos = await new Promise((resolve) => {
+          navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), { timeout: 1500 });
+        });
+        if (pos && pos.coords) {
+          latitude = pos.coords.latitude;
+          longitude = pos.coords.longitude;
+        }
+      } catch (e) {}
+    }
+
     const contaOrigem = await obterOuCriarContaDoUsuario(usuarioLogado.id);
-    const response = await apiFetch(agendado ? "/api/pix/agendar" : "/api/pix/transferir", {
+    const response = await apiFetch("/api/pix/transferir", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -384,6 +416,10 @@ async function confirmarEnviarPix() {
         chaveDestino: chave,
         valor: valor,
         descricao: descricao,
+        latitude: latitude,
+        longitude: longitude,
+        cidade: cidade,
+        estado: estado,
         ...(agendado ? { dataAgendamento } : {}),
       }),
     });
@@ -517,15 +553,24 @@ function renderTransacoes(transacoes, containerId) {
   } else {
     container.innerHTML = transacoes
       .map(
+        (t) => {
+          const loc = t.cidade
+            ? (t.estado ? `${t.cidade}, ${t.estado}` : t.cidade)
+            : (t.latitude && t.longitude ? `${t.latitude.toFixed(2)}, ${t.longitude.toFixed(2)}` : null);
+          const locBadge = loc
+            ? `<span class="transaction-location" title="Localização registrada"><i class="fas fa-map-marker-alt"></i> ${loc}</span>`
+            : "";
+          return `
         (t) => `
             <div class="transaction-item">
                 <div class="transaction-icon ${t.tipo}">${t.tipo === "sent" ? '<i class="fas fa-arrow-up"></i>' : '<i class="fas fa-arrow-down"></i>'}</div>
                 <div class="transaction-info">
                     <div class="transaction-description">${t.descricao}</div>
-                    <div class="transaction-date">${t.dataAgendamento ? `Agendado para ${t.dataAgendamento} · ${t.status === "CONCLUIDA" ? "Concluído" : t.status === "PENDENTE" ? "Pendente" : t.status}` : `${t.data} - ${t.hora}`}</div>
+                    <div class="transaction-date">${t.data} - ${t.hora} ${locBadge}</div>
                 </div>
                 <div class="transaction-amount ${t.tipo}">${t.tipo === "sent" ? "-" : "+"} R$ ${t.valor.toFixed(2).replace(".", ",")}</div>
-            </div>`,
+            </div>`;
+        },
       )
       .join("");
   }

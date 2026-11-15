@@ -3,6 +3,8 @@ let usuariosDatabase = [];
 let chavePixDatabase = [];
 let transacoesDatabase = [];
 let contasDatabase = [];
+let notificacoesInicializadas = false;
+let notificacoesExibidas = new Set();
 
 const API_BASE_URL =
   window.location.port === "8080"
@@ -192,6 +194,8 @@ async function handleLogin() {
     if (response.ok) {
       const usuario = await response.json();
       usuarioLogado = usuario;
+      notificacoesInicializadas = false;
+      notificacoesExibidas.clear();
       await carregarDadosPersistidos();
       localStorage.setItem("usuarioLogado", JSON.stringify(usuario));
 
@@ -204,6 +208,7 @@ async function handleLogin() {
       atualizarDashboard().catch((error) => {
         console.error("Erro ao carregar dashboard:", error);
       });
+      await verificarNovasNotificacoes();
       showNotification(
         "Bem-vindo " + nomeDoUsuario(usuario).split(" ")[0] + "! 👋",
         "success",
@@ -244,8 +249,107 @@ function navigateTo(page) {
   if (page === "home") carregarUltimasTransacoes();
   else if (page === "history") carregarHistorico();
   else if (page === "activities") carregarHistoricoAtividades();
+  else if (page === "notifications") {
+    atualizarDestinatarioNotificacao();
+    carregarNotificacoes();
+  }
   else if (page === "account") carregarDadosConta();
   else if (page === "pix") carregarMinhasChavesPix();
+}
+
+function atualizarDestinatarioNotificacao() {
+  const campo = document.getElementById("notificacaoDestinatario");
+  if (!campo || !usuarioLogado) return;
+  const canal = document.getElementById("notificacaoCanal").value;
+  campo.type = canal === "EMAIL" ? "email" : "tel";
+  campo.placeholder = canal === "EMAIL" ? "usuario@email.com" : "(11) 99999-9999";
+  campo.value = canal === "EMAIL" ? (usuarioLogado.email || "") : (usuarioLogado.telefone || "");
+}
+
+async function simularNotificacao() {
+  const canal = document.getElementById("notificacaoCanal").value;
+  const destinatario = document.getElementById("notificacaoDestinatario").value.trim();
+  const mensagem = document.getElementById("notificacaoMensagem").value.trim();
+  if (!destinatario || !mensagem) {
+    showNotification("Informe o destinatário e a mensagem", "error");
+    return;
+  }
+
+  try {
+    const response = await apiFetch("/api/notificacoes/simular", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ canal, destinatario, mensagem }),
+    });
+    const resultado = await response.json();
+    if (!response.ok) {
+      showNotification(resultado.erro || "Não foi possível simular o envio", "error");
+      return;
+    }
+    showNotification(`${canal === "SMS" ? "SMS" : "Email"} simulado enviado com sucesso`, "success");
+    document.getElementById("notificacaoMensagem").value = "";
+    carregarNotificacoes();
+  } catch (error) {
+    showNotification("Erro de conexão com o servidor", "error");
+  }
+}
+
+async function carregarNotificacoes() {
+  const container = document.getElementById("historicoNotificacoes");
+  if (!container) return;
+  try {
+    const response = await apiFetch(
+      `/api/notificacoes?usuarioId=${encodeURIComponent(usuarioLogado.id)}`,
+    );
+    if (!response.ok) throw new Error("Falha ao carregar notificações");
+    const notificacoes = await response.json();
+    container.replaceChildren();
+    if (!notificacoes.length) {
+      container.innerHTML = '<div class="empty-state-text">Nenhuma notificação simulada.</div>';
+      return;
+    }
+    notificacoes.forEach((item) => {
+      notificacoesExibidas.add(`${item.dataHora}|${item.mensagem}`);
+    });
+    notificacoes.slice().reverse().forEach((item) => {
+      const registro = document.createElement("article");
+      registro.className = "notification-history-item";
+      registro.innerHTML = `
+        <strong>${item.canal === "SMS" ? "SMS" : item.canal === "EMAIL" ? "Email" : "App"}</strong>
+        <span>${item.destinatario || "Notificação interna"}</span>
+        <p>${item.mensagem}</p>
+        <small>${item.dataHora ? new Date(item.dataHora).toLocaleString("pt-BR") : ""} · ${item.status}</small>`;
+      container.appendChild(registro);
+    });
+  } catch (error) {
+    container.textContent = "Não foi possível carregar as notificações.";
+  }
+}
+
+async function verificarNovasNotificacoes() {
+    if (!usuarioLogado?.id) return;
+    try {
+      const response = await apiFetch(
+        `/api/notificacoes?usuarioId=${encodeURIComponent(usuarioLogado.id)}`,
+      );
+      if (!response.ok) return;
+      const notificacoes = await response.json();
+      if (!notificacoesInicializadas) {
+        notificacoes.forEach((item) =>
+          notificacoesExibidas.add(`${item.dataHora}|${item.mensagem}`),
+        );
+        notificacoesInicializadas = true;
+        return;
+      }
+      notificacoes.forEach((item) => {
+        const chave = `${item.dataHora}|${item.mensagem}`;
+        if (notificacoesExibidas.has(chave)) return;
+        notificacoesExibidas.add(chave);
+        showNotification(item.mensagem, "success", 5000);
+      });
+    } catch (error) {
+      console.error("Erro ao consultar notificações:", error);
+  }
 }
 
 function openModal(modalId) {
@@ -340,24 +444,6 @@ async function enviarPixProximo() {
   document.getElementById("enviarPixChaveDisplay").textContent = chave;
   errorElem.classList.remove("show");
 
-  const locElem = document.getElementById("enviarPixLocalizacao");
-  if (locElem) {
-    locElem.textContent = "Detectando localização...";
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          locElem.textContent = `Localização detectada (${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)})`;
-        },
-        () => {
-          locElem.textContent = "Fortaleza, CE (Padrão)";
-        },
-        { timeout: 2000 },
-      );
-    } else {
-      locElem.textContent = "Fortaleza, CE (Padrão)";
-    }
-  }
-
   document.getElementById("enviarPixStep1").style.display = "none";
   document.getElementById("enviarPixStep2").style.display = "block";
   document.getElementById("enviarPixProximo").style.display = "none";
@@ -388,10 +474,10 @@ async function confirmarEnviarPix() {
   }
 
   try {
-    let latitude = -3.7319;
-    let longitude = -38.5267;
-    let cidade = "Fortaleza";
-    let estado = "CE";
+    let latitude = null;
+    let longitude = null;
+    let cidade = null;
+    let estado = null;
 
     if (navigator.geolocation) {
       try {
@@ -449,6 +535,7 @@ async function confirmarEnviarPix() {
     }
 
     showNotification("Pix enviado com sucesso!", "success");
+    await verificarNovasNotificacoes();
     closeModal("enviarPixModal");
     await atualizarDashboard();
   } catch (error) {
@@ -561,7 +648,6 @@ function renderTransacoes(transacoes, containerId) {
             ? `<span class="transaction-location" title="Localização registrada"><i class="fas fa-map-marker-alt"></i> ${loc}</span>`
             : "";
           return `
-        (t) => `
             <div class="transaction-item">
                 <div class="transaction-icon ${t.tipo}">${t.tipo === "sent" ? '<i class="fas fa-arrow-up"></i>' : '<i class="fas fa-arrow-down"></i>'}</div>
                 <div class="transaction-info">
@@ -804,12 +890,12 @@ async function carregarHistoricoAtividades() {
   }
 }
 
-function showNotification(message, type = "success") {
+function showNotification(message, type = "success", duration = 3000) {
   const notif = document.getElementById("notification");
   notif.className = `notification ${type}`;
   document.getElementById("notificationText").textContent = message;
   notif.classList.add("show");
-  setTimeout(() => notif.classList.remove("show"), 3000);
+  setTimeout(() => notif.classList.remove("show"), duration);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -825,8 +911,10 @@ document.addEventListener("DOMContentLoaded", () => {
       `Olá, ${primeiroNome}`;
 
     atualizarDashboard();
+    verificarNovasNotificacoes();
   }
 
+  window.setInterval(verificarNovasNotificacoes, 3000);
   window.setInterval(async () => {
     if (!usuarioLogado?.id) return;
 

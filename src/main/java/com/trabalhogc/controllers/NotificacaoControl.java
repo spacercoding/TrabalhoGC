@@ -2,7 +2,9 @@ package com.trabalhogc.controllers;
 
 import com.trabalhogc.boundaries.NotificacaoBoundary;
 import com.trabalhogc.model.TransacaoPix;
+import com.trabalhogc.model.ContaBancaria;
 import java.util.UUID;
+import com.trabalhogc.boundaries.NotificacaoBoundary.NotificacaoItem;
 
 public class NotificacaoControl {
 
@@ -17,14 +19,27 @@ public class NotificacaoControl {
     }
 
     public void notificarUsuarioSobreTransacao(UUID usuarioId, TransacaoPix transacao) {
-        String mensagem = String.format("Usuário %s: Transação de R$ %.2f com status %s.", 
-            usuarioId,
-            transacao != null ? transacao.getValor() : 0.0,
-            transacao != null ? transacao.getStatus() : "DESCONHECIDO");
+        if (transacao == null) {
+            return;
+        }
+
+        boolean origem = pertenceAoUsuario(transacao.getOrigem(), usuarioId);
+        String mensagem = origem
+            ? String.format("Pix enviado de R$ %.2f.", transacao.getValor())
+            : String.format("Você recebeu uma transferência de R$ %.2f.",
+                transacao.getValor());
 
         if (notificacaoBoundary != null) {
-            notificacaoBoundary.exibirNotificacaoApp(mensagem);
+            notificacaoBoundary.exibirNotificacaoApp(mensagem, usuarioId);
         }
+    }
+
+    private boolean pertenceAoUsuario(ContaBancaria conta, UUID usuarioId) {
+        return conta != null && usuarioId != null && usuarioId.equals(conta.getUsuarioId());
+    }
+
+    public NotificacaoItem simularEnvio(String canal, String destinatario, String mensagem) {
+        return notificacaoBoundary.simularEnvio(canal, destinatario, mensagem);
     }
 
     public NotificacaoBoundary getNotificacaoBoundary() {

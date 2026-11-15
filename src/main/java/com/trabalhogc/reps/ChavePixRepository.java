@@ -8,6 +8,8 @@ public interface ChavePixRepository {
     
     ChavePix buscarPorValor(String valor);
 
+    void deletarPorValor(String valor);
+
     ReciboPix salvar(ReciboPix chavePix);
 
     ReciboPix buscarPorChave(String chave);

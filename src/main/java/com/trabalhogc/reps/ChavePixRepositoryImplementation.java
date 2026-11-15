@@ -23,6 +23,11 @@ public class ChavePixRepositoryImplementation implements ChavePixRepository {
     }
 
     @Override
+    public void deletarPorValor(String valor) {
+        chavesPix.remove(valor);
+    }
+
+    @Override
     public ReciboPix salvar(ReciboPix chavePix) {
         recibosPix.put(chavePix.getChave(), chavePix);
         return chavePix;

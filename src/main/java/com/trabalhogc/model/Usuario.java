@@ -36,6 +36,10 @@ public class Usuario {
     @Column(name = "telefone")
     private String telefone;
 
+    @JsonIgnore
+    @Column(name = "senha")
+    private String senha;
+
     @OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JsonIgnore
     private List<ContaBancaria> contas = new ArrayList<>();
@@ -48,6 +52,11 @@ public class Usuario {
         this.documento = documento;
         this.email = email;
         this.telefone = telefone;
+    }
+
+    public Usuario(String nome, String documento, String email, String telefone, String senha) {
+        this(nome, documento, email, telefone);
+        this.senha = senha;
     }
 
     public UUID getId(){
@@ -74,6 +83,10 @@ public class Usuario {
         return telefone;
     }
 
+    public String getSenha() {
+        return senha;
+    }
+
     @JsonIgnore
     public List<ContaBancaria> getContas() {
         return contas;
@@ -97,6 +110,10 @@ public class Usuario {
 
     public void setTelefone(String telefone){
         this.telefone = telefone;
+    }
+
+    public void setSenha(String senha) {
+        this.senha = senha;
     }
 
     @Override

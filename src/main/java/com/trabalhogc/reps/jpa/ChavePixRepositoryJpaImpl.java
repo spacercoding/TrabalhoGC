@@ -33,6 +33,13 @@ public class ChavePixRepositoryJpaImpl implements ChavePixRepository {
     }
 
     @Override
+    public void deletarPorValor(String valor) {
+        if (valor != null) {
+            jpaRepository.deleteById(valor);
+        }
+    }
+
+    @Override
     public ReciboPix salvar(ReciboPix chavePix) {
         if (chavePix != null && chavePix.getChave() != null) {
             recibosPix.put(chavePix.getChave(), chavePix);

@@ -37,14 +37,14 @@ public class DataInitializer implements CommandLineRunner {
     public void run(String... args) throws Exception {
         if (usuarioRepository.listarTodos().isEmpty()) {
             // Criar Usuário 1
-            Usuario u1 = usuarioControl.cadastrarUsuario("Ana Silva", "11144477735", "ana.silva@email.com", "(11) 98765-4321");
+            Usuario u1 = usuarioControl.cadastrarUsuario("Ana Silva", "11144477735", "ana.silva@email.com", "(11) 98765-4321", "123456");
             ContaBancaria c1 = contaControl.criarContaBancaria(u1.getId(), "0001", "10020-1");
             c1.creditar(5000.0);
             contaRepository.salvar(c1);
             pixControl.associarChave("ana.silva@email.com", TipoChavePix.EMAIL, c1.getId());
 
             // Criar Usuário 2
-            Usuario u2 = usuarioControl.cadastrarUsuario("Bruno Santos", "22255588846", "bruno.santos@email.com", "(21) 99887-7665");
+            Usuario u2 = usuarioControl.cadastrarUsuario("Bruno Santos", "22255588846", "bruno.santos@email.com", "(21) 99887-7665", "123456");
             ContaBancaria c2 = contaControl.criarContaBancaria(u2.getId(), "0001", "20030-2");
             c2.creditar(2500.0);
             contaRepository.salvar(c2);
@@ -53,6 +53,13 @@ public class DataInitializer implements CommandLineRunner {
             // Criar uma transação pendente para demonstração
             pixControl.iniciarTransferencia(c1, "bruno.santos@email.com", 350.0);
         } else {
+            for (Usuario usuario : usuarioRepository.listarTodos()) {
+                if (usuario.getSenha() == null || usuario.getSenha().isBlank()) {
+                    usuario.setSenha("123456");
+                    usuarioRepository.salvar(usuario);
+                }
+            }
+
             // Se as contas já existem mas estão com saldo zerado, define saldo inicial
             for (ContaBancaria conta : contaRepository.listarTodas()) {
                 if (conta.getSaldo() == null || conta.getSaldo() <= 0.0) {

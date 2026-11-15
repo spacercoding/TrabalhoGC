@@ -4,6 +4,7 @@ import com.trabalhogc.model.StatusTransacao;
 import com.trabalhogc.model.TransacaoPix;
 import com.trabalhogc.reps.TransacaoPixRepository;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
@@ -29,7 +30,9 @@ public class RelatorioControl {
         StringBuilder sb = new StringBuilder();
         sb.append("=== RELATÓRIO DE TRANSAÇÕES DO USUÁRIO ===\n");
         sb.append("Usuário ID: ").append(usuarioId).append("\n");
-        sb.append("Data de Emissão: ").append(LocalDateTime.now().format(FORMATADOR)).append("\n");
+        sb.append("Data de Emissão: ")
+                .append(LocalDateTime.now(ZoneId.of("America/Sao_Paulo")).format(FORMATADOR))
+                .append("\n");
         sb.append("---------------------------------------------------\n");
 
         if (transacoes.isEmpty()) {

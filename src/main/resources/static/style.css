@@ -754,6 +754,33 @@ body {
     padding: 2px 6px;
     border-radius: 4px;
     margin-left: 6px;
+}
+
+.transaction-location-missing {
+    color: var(--text-light);
+    background: var(--bg-color);
+}
+
+.transaction-refund-button {
+    margin-top: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--primary-color);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--primary-color);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.transaction-refund-button:hover,
+.transaction-refund-button:focus-visible {
+    background: var(--primary-color);
+    color: #fff;
+    outline: none;
+}
+
 .activity-history-list {
     display: grid;
     gap: 12px;

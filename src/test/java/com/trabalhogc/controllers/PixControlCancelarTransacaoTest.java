@@ -18,6 +18,7 @@ import com.trabalhogc.reps.ContaBancariaRepositoryInMemory;
 import com.trabalhogc.reps.TransacaoPixRepository;
 import com.trabalhogc.reps.TransacaoPixRepositoryInMemory;
 import java.util.UUID;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeEach;
@@ -151,5 +152,19 @@ class PixControlCancelarTransacaoTest {
         assertThrows(IllegalArgumentException.class, () -> pixControl.agendarTransferencia(
                 contaOrigem, "destino@pix.com", 100.0,
                 LocalDateTime.now(ZoneId.of("America/Sao_Paulo")).minusMinutes(1)));
+    }
+
+    @Test
+    void naoDeveAgendarValorAcimaDoLimiteParaHorarioNoturno() {
+        ZoneId zona = ZoneId.of("America/Sao_Paulo");
+        LocalDateTime agora = LocalDateTime.of(2026, 11, 16, 20, 0);
+        Clock clockFixo = Clock.fixed(agora.atZone(zona).toInstant(), zona);
+        PixControl controleComRelogioFixo = new PixControl(
+                repositorioConta, repositorioChaves, repositorioTransacoes, null, clockFixo);
+        repositorioChaves.salvar(new ChavePix("destino@pix.com", TipoChavePix.EMAIL, contaDestino));
+
+        assertThrows(IllegalArgumentException.class, () -> controleComRelogioFixo.agendarTransferencia(
+                contaOrigem, "destino@pix.com", 2000.01,
+                LocalDateTime.of(2026, 11, 16, 21, 30)));
     }
 }

@@ -15,6 +15,8 @@ import com.trabalhogc.reps.ContaBancariaRepository;
 import com.trabalhogc.reps.ContaBancariaRepositoryInMemory;
 import com.trabalhogc.reps.TransacaoPixRepository;
 import com.trabalhogc.reps.TransacaoPixRepositoryInMemory;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,6 +80,18 @@ class PixControlLocalizacaoTest {
         assertNull(transacao.getCidade());
         assertNull(transacao.getEstado());
         assertEquals("Localização não informada", transacao.getLocalizacaoFormatada());
+    }
+
+    @Test
+    void deveRegistrarLocalizacaoEmPixAgendado() {
+        TransacaoPix transacao = pixControl.agendarTransferencia(
+                contaOrigem, "destino@pix.com", 150.0,
+                LocalDateTime.now(ZoneId.of("America/Sao_Paulo")).plusHours(1),
+                -3.7319, -38.5267, "Fortaleza", "CE");
+
+        assertEquals(-3.7319, transacao.getLatitude());
+        assertEquals(-38.5267, transacao.getLongitude());
+        assertEquals("Fortaleza, CE", transacao.getLocalizacaoFormatada());
     }
 
     @Test

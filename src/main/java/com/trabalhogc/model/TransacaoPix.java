@@ -14,6 +14,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Locale;
 import java.util.UUID;
 
 @Entity
@@ -119,7 +120,7 @@ public class TransacaoPix {
             return estado != null && !estado.isEmpty() ? cidade + ", " + estado : cidade;
         }
         if (latitude != null && longitude != null) {
-            return String.format("%.4f, %.4f", latitude, longitude);
+            return String.format(Locale.ROOT, "%.4f, %.4f", latitude, longitude);
         }
         return "Localização não informada";
     }

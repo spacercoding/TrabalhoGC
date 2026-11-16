@@ -58,7 +58,8 @@ class PixControlEstornoTransacaoTest {
         assertEquals(150.0, contaDestino.getSaldo());
 
         // Realiza o estorno por transação indevida
-        boolean estornou = pixControl.estornarTransacaoPix(transacao.getId(), "Suspeita de fraude");
+        boolean estornou = pixControl.estornarTransacaoPix(
+            transacao.getId(), "Suspeita de fraude", contaDestino.getUsuarioId());
         assertTrue(estornou, "Estorno deve ser realizado com sucesso");
 
         // Verifica que os saldos foram revertidos
@@ -77,7 +78,8 @@ class PixControlEstornoTransacaoTest {
         assertEquals(StatusTransacao.PENDENTE, transacao.getStatus());
 
         assertThrows(IllegalStateException.class, () -> {
-            pixControl.estornarTransacaoPix(transacao.getId(), "Tentativa indevida");
+                pixControl.estornarTransacaoPix(
+                    transacao.getId(), "Tentativa indevida", contaDestino.getUsuarioId());
         });
     }
 
@@ -87,7 +89,8 @@ class PixControlEstornoTransacaoTest {
         pixControl.cancelarTransacaoPendente(transacao.getId());
 
         assertThrows(IllegalStateException.class, () -> {
-            pixControl.estornarTransacaoPix(transacao.getId(), "Tentativa indevida");
+                pixControl.estornarTransacaoPix(
+                    transacao.getId(), "Tentativa indevida", contaDestino.getUsuarioId());
         });
     }
 
@@ -95,10 +98,11 @@ class PixControlEstornoTransacaoTest {
     void naoDeveEstornarTransacaoJaEstornada() {
         TransacaoPix transacao = pixControl.iniciarTransferencia(contaOrigem, contaDestino, 100.0);
         pixControl.executarTransacaoPix(transacao.getId());
-        pixControl.estornarTransacaoPix(transacao.getId(), "Estorno 1");
+        pixControl.estornarTransacaoPix(transacao.getId(), "Estorno 1", contaDestino.getUsuarioId());
 
         assertThrows(IllegalStateException.class, () -> {
-            pixControl.estornarTransacaoPix(transacao.getId(), "Estorno duplicado");
+                pixControl.estornarTransacaoPix(
+                    transacao.getId(), "Estorno duplicado", contaDestino.getUsuarioId());
         });
     }
 
@@ -114,19 +118,32 @@ class PixControlEstornoTransacaoTest {
 
         // Tentar estornar 200 tendo apenas 50 deve falhar
         assertThrows(IllegalStateException.class, () -> {
-            pixControl.estornarTransacaoPix(transacao.getId(), "Sem saldo no destino");
+                pixControl.estornarTransacaoPix(
+                    transacao.getId(), "Sem saldo no destino", contaDestino.getUsuarioId());
         });
     }
 
     @Test
     void deveLancarExcecaoQuandoIdForNuloOuInexistente() {
         assertThrows(IllegalArgumentException.class, () -> {
-            pixControl.estornarTransacaoPix(null);
+            pixControl.estornarTransacaoPix(null, null, contaDestino.getUsuarioId());
         });
 
         assertThrows(IllegalArgumentException.class, () -> {
-            pixControl.estornarTransacaoPix(UUID.randomUUID());
+            pixControl.estornarTransacaoPix(UUID.randomUUID(), null, contaDestino.getUsuarioId());
         });
+    }
+
+    @Test
+    void naoDevePermitirQueRemetenteEstornePixRecebidoPorOutraConta() {
+        TransacaoPix transacao = pixControl.iniciarTransferencia(contaOrigem, contaDestino, 100.0);
+        pixControl.executarTransacaoPix(transacao.getId());
+
+        assertThrows(SecurityException.class, () -> pixControl.estornarTransacaoPix(
+                transacao.getId(), "Tentativa do remetente", contaOrigem.getUsuarioId()));
+        assertEquals(StatusTransacao.CONCLUIDA, transacao.getStatus());
+        assertEquals(400.0, contaOrigem.getSaldo());
+        assertEquals(100.0, contaDestino.getSaldo());
     }
 }
 

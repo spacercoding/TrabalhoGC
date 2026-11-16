@@ -221,7 +221,12 @@ async function handleLogin() {
   }
 }
 
-function handleLogout() {
+async function handleLogout() {
+  try {
+    await apiFetch("/api/usuarios/logout", { method: "POST" });
+  } catch (error) {
+    console.error("Não foi possível encerrar a sessão no servidor:", error);
+  }
   usuarioLogado = null;
   localStorage.removeItem("usuarioLogado");
   document.getElementById("authSection").style.display = "flex";
@@ -464,11 +469,12 @@ async function confirmarEnviarPix() {
     return showNotification("Escolha uma data e horário futuros para o Pix", "error");
   }
 
-  const horaAtual = new Date().getHours();
-  const horarioNoturno = horaAtual >= 22 || horaAtual < 6;
+  const dataExecucao = agendado ? new Date(dataAgendamento) : new Date();
+  const horaExecucao = dataExecucao.getHours();
+  const horarioNoturno = horaExecucao >= 21 || horaExecucao < 6;
   if (horarioNoturno && valor > 2000) {
     return showNotification(
-      "Transferências acima de R$ 2.000,00 não são permitidas após as 22:00,.",
+      "Transferências acima de R$ 2.000,00 não são permitidas entre 21:00 e 06:00.",
       "error",
     );
   }
@@ -478,37 +484,55 @@ async function confirmarEnviarPix() {
     let longitude = null;
     let cidade = null;
     let estado = null;
+    let motivoLocalizacaoIndisponivel = "";
 
-    if (navigator.geolocation) {
+    if (!window.isSecureContext) {
+      motivoLocalizacaoIndisponivel = "a página precisa estar em HTTPS ou localhost";
+    } else if (!navigator.geolocation) {
+      motivoLocalizacaoIndisponivel = "este navegador não oferece geolocalização";
+    } else {
       try {
-        const pos = await new Promise((resolve) => {
-          navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), { timeout: 1500 });
+        const pos = await new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: false,
+            maximumAge: 60000,
+            timeout: 10000,
+          });
         });
         if (pos && pos.coords) {
           latitude = pos.coords.latitude;
           longitude = pos.coords.longitude;
         }
-      } catch (e) {}
+      } catch (erro) {
+        motivoLocalizacaoIndisponivel = erro.code === 1
+          ? "permissão de localização negada"
+          : erro.code === 3
+            ? "o navegador demorou para obter sua posição"
+            : "não foi possível obter sua posição";
+      }
     }
 
     const contaOrigem = await obterOuCriarContaDoUsuario(usuarioLogado.id);
-    const response = await apiFetch("/api/pix/transferir", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
+    const response = await apiFetch(
+      agendado ? "/api/pix/agendar" : "/api/pix/transferir",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          contaOrigemId: contaOrigem.id,
+          chaveDestino: chave,
+          valor: valor,
+          descricao: descricao,
+          latitude: latitude,
+          longitude: longitude,
+          cidade: cidade,
+          estado: estado,
+          ...(agendado ? { dataAgendamento } : {}),
+        }),
       },
-      body: JSON.stringify({
-        contaOrigemId: contaOrigem.id,
-        chaveDestino: chave,
-        valor: valor,
-        descricao: descricao,
-        latitude: latitude,
-        longitude: longitude,
-        cidade: cidade,
-        estado: estado,
-        ...(agendado ? { dataAgendamento } : {}),
-      }),
-    });
+    );
 
     if (!response.ok) {
       const erro = await response.json().catch(() => ({}));
@@ -518,7 +542,10 @@ async function confirmarEnviarPix() {
 
     const transacao = await response.json();
     if (agendado) {
-      showNotification("Pix agendado com sucesso!", "success");
+      const avisoLocalizacao = motivoLocalizacaoIndisponivel
+        ? ` Localização não registrada: ${motivoLocalizacaoIndisponivel}.`
+        : "";
+      showNotification(`Pix agendado com sucesso!${avisoLocalizacao}`, "success", 6000);
       closeModal("enviarPixModal");
       await atualizarDashboard();
       return;
@@ -534,7 +561,10 @@ async function confirmarEnviarPix() {
       return;
     }
 
-    showNotification("Pix enviado com sucesso!", "success");
+    const avisoLocalizacao = motivoLocalizacaoIndisponivel
+      ? ` Localização não registrada: ${motivoLocalizacaoIndisponivel}.`
+      : "";
+    showNotification(`Pix enviado com sucesso!${avisoLocalizacao}`, "success", 6000);
     await verificarNovasNotificacoes();
     closeModal("enviarPixModal");
     await atualizarDashboard();
@@ -635,6 +665,9 @@ async function removerChavePix(valor) {
 
 function renderTransacoes(transacoes, containerId) {
   const container = document.getElementById(containerId);
+  const contaUsuario = usuarioLogado
+    ? encontrarContaDoUsuario(usuarioLogado.id)
+    : null;
   if (transacoes.length === 0) {
     container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-text">Nenhuma movimentação</div></div>`;
   } else {
@@ -643,22 +676,61 @@ function renderTransacoes(transacoes, containerId) {
         (t) => {
           const loc = t.cidade
             ? (t.estado ? `${t.cidade}, ${t.estado}` : t.cidade)
-            : (t.latitude && t.longitude ? `${t.latitude.toFixed(2)}, ${t.longitude.toFixed(2)}` : null);
+            : (t.latitude != null && t.longitude != null
+              ? `${t.latitude.toFixed(4)}, ${t.longitude.toFixed(4)}`
+              : null);
           const locBadge = loc
             ? `<span class="transaction-location" title="Localização registrada"><i class="fas fa-map-marker-alt"></i> ${loc}</span>`
+            : '<span class="transaction-location transaction-location-missing" title="O dispositivo não forneceu localização"><i class="fas fa-location-crosshairs"></i> Localização não registrada</span>';
+          const statusTransacao = {
+            PENDENTE: "Pendente",
+            CONCLUIDA: "Concluída",
+            CANCELADA: "Cancelada",
+            ESTORNADA: "Estornada",
+          }[t.status] || "Status indisponível";
+          const podeEstornar = t.status === "CONCLUIDA"
+            && t.contaDestinoId === contaUsuario?.id;
+          const botaoEstorno = podeEstornar
+            ? `<button type="button" class="transaction-refund-button" onclick="estornarPix('${t.id}')"><i class="fas fa-rotate-left"></i> Estornar Pix</button>`
             : "";
           return `
             <div class="transaction-item">
                 <div class="transaction-icon ${t.tipo}">${t.tipo === "sent" ? '<i class="fas fa-arrow-up"></i>' : '<i class="fas fa-arrow-down"></i>'}</div>
                 <div class="transaction-info">
                     <div class="transaction-description">${t.descricao}</div>
-                    <div class="transaction-date">${t.data} - ${t.hora} ${locBadge}</div>
+                    <div class="transaction-date">${t.data} - ${t.hora} · ${statusTransacao} ${locBadge}</div>
+                    ${botaoEstorno}
                 </div>
                 <div class="transaction-amount ${t.tipo}">${t.tipo === "sent" ? "-" : "+"} R$ ${t.valor.toFixed(2).replace(".", ",")}</div>
             </div>`;
         },
       )
       .join("");
+  }
+}
+
+async function estornarPix(transacaoId) {
+  if (!confirm("Confirma o estorno deste Pix recebido? O valor será debitado da sua conta.")) {
+    return;
+  }
+  const motivo = prompt("Informe o motivo do estorno (opcional):");
+  if (motivo === null) return;
+
+  try {
+    const response = await apiFetch(`/api/pix/transacoes/${transacaoId}/estornar`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ motivo }),
+    });
+    const resultado = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      showNotification(resultado.erro || "Não foi possível estornar este Pix", "error");
+      return;
+    }
+    await atualizarDashboard();
+    showNotification(resultado.mensagem || "Pix estornado com sucesso", "success");
+  } catch (error) {
+    showNotification("Erro de conexão ao solicitar o estorno", "error");
   }
 }
 

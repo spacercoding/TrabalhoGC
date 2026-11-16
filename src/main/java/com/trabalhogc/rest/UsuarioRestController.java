@@ -4,6 +4,7 @@ import com.trabalhogc.controllers.UsuarioControl;
 import com.trabalhogc.controllers.HistoricoAtividadeControl;
 import com.trabalhogc.model.Usuario;
 import com.trabalhogc.reps.UsuarioRepository;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -75,7 +76,7 @@ public class UsuarioRestController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody Map<String, String> payload) {
+    public ResponseEntity<?> login(@RequestBody Map<String, String> payload, HttpSession session) {
         String email = payload.get("email");
         String senha = payload.get("senha");
         Usuario usuario = usuarioRepository.buscarPorEmail(email);
@@ -86,8 +87,15 @@ public class UsuarioRestController {
             }
             return ResponseEntity.status(401).body(Map.of("erro", "Email ou senha incorretos"));
         }
+        session.setAttribute("usuarioAutenticadoId", usuario.getId());
         registrarAtividade(usuario.getId(), "LOGIN", "Login realizado com sucesso.");
         return ResponseEntity.ok(usuario);
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(HttpSession session) {
+        session.invalidate();
+        return ResponseEntity.ok(Map.of("sucesso", true));
     }
 
     @PutMapping("/{id}")

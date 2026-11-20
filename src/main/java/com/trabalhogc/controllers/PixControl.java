@@ -172,6 +172,15 @@ public class PixControl {
         return novaChavePix;
     }
 
+    public void editarChave(String valor, String tipo, UUID contaId) {
+        ContaBancaria conta = repositorioDeContas.buscarPorId(contaId);
+
+        repositorioDeChaves.deletarPorValor(valor);
+        conta.setChavePix(null);
+        conta.setChavePix(associarChave(valor, tipo, contaId).getChave());
+
+    }
+
     public TransacaoPix iniciarTransferencia(ContaBancaria contaOrigem, String chaveDestino, Double valor) {
         return iniciarTransferencia(contaOrigem, chaveDestino, valor, null, null, null, null);
     }

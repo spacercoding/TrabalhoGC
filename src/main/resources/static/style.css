@@ -597,6 +597,22 @@ body {
 }
 .btn-danger-custom:hover { background: #fee2e2; }
 
+.notification-history-item {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+.notification-history-item:last-child { border-bottom: none; }
+.notification-history-item strong,
+.notification-history-item span {
+    display: inline-block;
+    margin-right: 10px;
+}
+.notification-history-item span,
+.notification-history-item small {
+    color: var(--text-light);
+}
+.notification-history-item p { margin: 8px 0 4px; }
+
 /* ===== MODAL ===== */
 .modal-overlay {
     display: none;
@@ -738,6 +754,33 @@ body {
     padding: 2px 6px;
     border-radius: 4px;
     margin-left: 6px;
+}
+
+.transaction-location-missing {
+    color: var(--text-light);
+    background: var(--bg-color);
+}
+
+.transaction-refund-button {
+    margin-top: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--primary-color);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--primary-color);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.transaction-refund-button:hover,
+.transaction-refund-button:focus-visible {
+    background: var(--primary-color);
+    color: #fff;
+    outline: none;
+}
+
 .activity-history-list {
     display: grid;
     gap: 12px;

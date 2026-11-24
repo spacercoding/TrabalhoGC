@@ -3,6 +3,8 @@ let usuariosDatabase = [];
 let chavePixDatabase = [];
 let transacoesDatabase = [];
 let contasDatabase = [];
+let notificacoesInicializadas = false;
+let notificacoesExibidas = new Set();
 
 const API_BASE_URL =
   window.location.port === "8080"
@@ -62,31 +64,41 @@ async function carregarDadosPersistidos() {
       ? new Date(transacao.dataHora).toLocaleTimeString("pt-BR")
       : "",
   }));
-  chavePixDatabase = contasDatabase.flatMap((conta) =>
-    (conta.chavesPix || []).map((chave) => ({
+  chavePixDatabase = contasDatabase.flatMap((conta) => {
+    const chaves = [...(conta.chavesPix || [])];
+    if (conta.chavePix && !chaves.some((c) => (c.valor || c.chave) === conta.chavePix)) {
+      chaves.push({ valor: conta.chavePix, tipo: "CHAVE" });
+    }
+    return chaves.map((chave) => ({
       ...chave,
-      chave: chave.valor,
-      usuarioId: conta.usuarioId,
+      chave: chave.valor || chave.chave,
+      usuarioId: conta.usuarioId || conta.usuario?.id,
       contaId: conta.id,
-    })),
-  );
+    }));
+  });
 }
 
 function encontrarContaDoUsuario(usuarioId) {
-  return contasDatabase.find((conta) => conta.usuarioId === usuarioId);
+  if (!usuarioId) return null;
+  return contasDatabase.find(
+    (conta) =>
+      conta.usuarioId === usuarioId ||
+      conta.usuario?.id === usuarioId ||
+      String(conta.usuarioId) === String(usuarioId) ||
+      String(conta.usuario?.id) === String(usuarioId),
+  );
 }
 
-async function obterOuCriarContaDoUsuario(usuarioId) {
-  const contaExistente = encontrarContaDoUsuario(usuarioId);
-  if (contaExistente) return contaExistente;
+async function criarContaDoUsuario(usuarioId) {
 
+  const numeroAleatorio = `${Math.floor(10000 + Math.random() * 90000)}-${Math.floor(Math.random() * 10)}`;
   const response = await apiFetch("/api/contas", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       usuarioId,
       agencia: "0001",
-      numero: `9${Date.now().toString().slice(-6)}`,
+      numero: numeroAleatorio,
     }),
   });
 
@@ -96,7 +108,17 @@ async function obterOuCriarContaDoUsuario(usuarioId) {
   }
 
   const conta = await response.json();
-  contasDatabase.push(conta);
+  const idx = contasDatabase.findIndex((c) => c.id === conta.id);
+  if (idx >= 0) {
+    contasDatabase[idx] = conta;
+  } else {
+    contasDatabase.push(conta);
+  }
+function obterContaDoUsuario(usuarioId) {
+  const conta = encontrarContaDoUsuario(usuarioId);
+  if (!conta) {
+    throw new Error("Conta bancária não encontrada para este usuário.");
+  }
   return conta;
 }
 
@@ -162,6 +184,14 @@ async function handleRegister() {
     });
 
     if (response.ok) {
+      const usuarioCriado = await response.json().catch(() => null);
+      if (usuarioCriado && usuarioCriado.id) {
+        try {
+          await obterOuCriarContaDoUsuario(usuarioCriado.id);
+        } catch (e) {
+          console.warn("Conta já criada ou erro ao criar conta:", e);
+        }
+      }
       showNotification("Conta criada! Faça login", "success");
       toggleAuthForm();
     } else {
@@ -192,7 +222,18 @@ async function handleLogin() {
     if (response.ok) {
       const usuario = await response.json();
       usuarioLogado = usuario;
+      notificacoesInicializadas = false;
+      notificacoesExibidas.clear();
       await carregarDadosPersistidos();
+      let conta = encontrarContaDoUsuario(usuario.id);
+      if (!conta) {
+        try {
+          await obterOuCriarContaDoUsuario(usuario.id);
+          await carregarDadosPersistidos();
+        } catch (e) {
+          console.warn("Erro ao assegurar conta no login:", e);
+        }
+      }
       localStorage.setItem("usuarioLogado", JSON.stringify(usuario));
 
       // Transição de tela
@@ -204,6 +245,7 @@ async function handleLogin() {
       atualizarDashboard().catch((error) => {
         console.error("Erro ao carregar dashboard:", error);
       });
+      await verificarNovasNotificacoes();
       showNotification(
         "Bem-vindo " + nomeDoUsuario(usuario).split(" ")[0] + "! 👋",
         "success",
@@ -216,7 +258,12 @@ async function handleLogin() {
   }
 }
 
-function handleLogout() {
+async function handleLogout() {
+  try {
+    await apiFetch("/api/usuarios/logout", { method: "POST" });
+  } catch (error) {
+    console.error("Não foi possível encerrar a sessão no servidor:", error);
+  }
   usuarioLogado = null;
   localStorage.removeItem("usuarioLogado");
   document.getElementById("authSection").style.display = "flex";
@@ -244,8 +291,107 @@ function navigateTo(page) {
   if (page === "home") carregarUltimasTransacoes();
   else if (page === "history") carregarHistorico();
   else if (page === "activities") carregarHistoricoAtividades();
+  else if (page === "notifications") {
+    atualizarDestinatarioNotificacao();
+    carregarNotificacoes();
+  }
   else if (page === "account") carregarDadosConta();
   else if (page === "pix") carregarMinhasChavesPix();
+}
+
+function atualizarDestinatarioNotificacao() {
+  const campo = document.getElementById("notificacaoDestinatario");
+  if (!campo || !usuarioLogado) return;
+  const canal = document.getElementById("notificacaoCanal").value;
+  campo.type = canal === "EMAIL" ? "email" : "tel";
+  campo.placeholder = canal === "EMAIL" ? "usuario@email.com" : "(11) 99999-9999";
+  campo.value = canal === "EMAIL" ? (usuarioLogado.email || "") : (usuarioLogado.telefone || "");
+}
+
+async function simularNotificacao() {
+  const canal = document.getElementById("notificacaoCanal").value;
+  const destinatario = document.getElementById("notificacaoDestinatario").value.trim();
+  const mensagem = document.getElementById("notificacaoMensagem").value.trim();
+  if (!destinatario || !mensagem) {
+    showNotification("Informe o destinatário e a mensagem", "error");
+    return;
+  }
+
+  try {
+    const response = await apiFetch("/api/notificacoes/simular", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ canal, destinatario, mensagem }),
+    });
+    const resultado = await response.json();
+    if (!response.ok) {
+      showNotification(resultado.erro || "Não foi possível simular o envio", "error");
+      return;
+    }
+    showNotification(`${canal === "SMS" ? "SMS" : "Email"} simulado enviado com sucesso`, "success");
+    document.getElementById("notificacaoMensagem").value = "";
+    carregarNotificacoes();
+  } catch (error) {
+    showNotification("Erro de conexão com o servidor", "error");
+  }
+}
+
+async function carregarNotificacoes() {
+  const container = document.getElementById("historicoNotificacoes");
+  if (!container) return;
+  try {
+    const response = await apiFetch(
+      `/api/notificacoes?usuarioId=${encodeURIComponent(usuarioLogado.id)}`,
+    );
+    if (!response.ok) throw new Error("Falha ao carregar notificações");
+    const notificacoes = await response.json();
+    container.replaceChildren();
+    if (!notificacoes.length) {
+      container.innerHTML = '<div class="empty-state-text">Nenhuma notificação simulada.</div>';
+      return;
+    }
+    notificacoes.forEach((item) => {
+      notificacoesExibidas.add(`${item.dataHora}|${item.mensagem}`);
+    });
+    notificacoes.slice().reverse().forEach((item) => {
+      const registro = document.createElement("article");
+      registro.className = "notification-history-item";
+      registro.innerHTML = `
+        <strong>${item.canal === "SMS" ? "SMS" : item.canal === "EMAIL" ? "Email" : "App"}</strong>
+        <span>${item.destinatario || "Notificação interna"}</span>
+        <p>${item.mensagem}</p>
+        <small>${item.dataHora ? new Date(item.dataHora).toLocaleString("pt-BR") : ""} · ${item.status}</small>`;
+      container.appendChild(registro);
+    });
+  } catch (error) {
+    container.textContent = "Não foi possível carregar as notificações.";
+  }
+}
+
+async function verificarNovasNotificacoes() {
+    if (!usuarioLogado?.id) return;
+    try {
+      const response = await apiFetch(
+        `/api/notificacoes?usuarioId=${encodeURIComponent(usuarioLogado.id)}`,
+      );
+      if (!response.ok) return;
+      const notificacoes = await response.json();
+      if (!notificacoesInicializadas) {
+        notificacoes.forEach((item) =>
+          notificacoesExibidas.add(`${item.dataHora}|${item.mensagem}`),
+        );
+        notificacoesInicializadas = true;
+        return;
+      }
+      notificacoes.forEach((item) => {
+        const chave = `${item.dataHora}|${item.mensagem}`;
+        if (notificacoesExibidas.has(chave)) return;
+        notificacoesExibidas.add(chave);
+        showNotification(item.mensagem, "success", 5000);
+      });
+    } catch (error) {
+      console.error("Erro ao consultar notificações:", error);
+  }
 }
 
 function openModal(modalId) {
@@ -317,10 +463,12 @@ async function enviarPixProximo() {
 
   const usuarioDestino =
     usuariosDatabase.find(
-      (u) => u.email === chave.toLowerCase() || u.documento === chave,
-    ) ||
-    usuariosDatabase.find((u) =>
-      chavePixDatabase.find((c) => c.chave === chave && c.usuarioId === u.id),
+      (u) =>
+        u.email === chave.toLowerCase() ||
+        u.documento === chave ||
+        chavePixDatabase.find(
+          (c) => c.chave?.toLowerCase() === chave.toLowerCase() && c.usuarioId === u.id,
+        ),
     );
 
   if (!usuarioDestino) {
@@ -339,24 +487,6 @@ async function enviarPixProximo() {
     nomeDoUsuario(usuarioDestino);
   document.getElementById("enviarPixChaveDisplay").textContent = chave;
   errorElem.classList.remove("show");
-
-  const locElem = document.getElementById("enviarPixLocalizacao");
-  if (locElem) {
-    locElem.textContent = "Detectando localização...";
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          locElem.textContent = `Localização detectada (${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)})`;
-        },
-        () => {
-          locElem.textContent = "Fortaleza, CE (Padrão)";
-        },
-        { timeout: 2000 },
-      );
-    } else {
-      locElem.textContent = "Fortaleza, CE (Padrão)";
-    }
-  }
 
   document.getElementById("enviarPixStep1").style.display = "none";
   document.getElementById("enviarPixStep2").style.display = "block";
@@ -378,51 +508,70 @@ async function confirmarEnviarPix() {
     return showNotification("Escolha uma data e horário futuros para o Pix", "error");
   }
 
-  const horaAtual = new Date().getHours();
-  const horarioNoturno = horaAtual >= 22 || horaAtual < 6;
+  const dataExecucao = agendado ? new Date(dataAgendamento) : new Date();
+  const horaExecucao = dataExecucao.getHours();
+  const horarioNoturno = horaExecucao >= 21 || horaExecucao < 6;
   if (horarioNoturno && valor > 2000) {
     return showNotification(
-      "Transferências acima de R$ 2.000,00 não são permitidas após as 22:00,.",
+      "Transferências acima de R$ 2.000,00 não são permitidas entre 21:00 e 06:00.",
       "error",
     );
   }
 
   try {
-    let latitude = -3.7319;
-    let longitude = -38.5267;
-    let cidade = "Fortaleza";
-    let estado = "CE";
+    let latitude = null;
+    let longitude = null;
+    let cidade = null;
+    let estado = null;
+    let motivoLocalizacaoIndisponivel = "";
 
-    if (navigator.geolocation) {
+    if (!window.isSecureContext) {
+      motivoLocalizacaoIndisponivel = "a página precisa estar em HTTPS ou localhost";
+    } else if (!navigator.geolocation) {
+      motivoLocalizacaoIndisponivel = "este navegador não oferece geolocalização";
+    } else {
       try {
-        const pos = await new Promise((resolve) => {
-          navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), { timeout: 1500 });
+        const pos = await new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: false,
+            maximumAge: 60000,
+            timeout: 10000,
+          });
         });
         if (pos && pos.coords) {
           latitude = pos.coords.latitude;
           longitude = pos.coords.longitude;
         }
-      } catch (e) {}
+      } catch (erro) {
+        motivoLocalizacaoIndisponivel = erro.code === 1
+          ? "permissão de localização negada"
+          : erro.code === 3
+            ? "o navegador demorou para obter sua posição"
+            : "não foi possível obter sua posição";
+      }
     }
 
-    const contaOrigem = await obterOuCriarContaDoUsuario(usuarioLogado.id);
-    const response = await apiFetch("/api/pix/transferir", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
+    const contaOrigem = obterContaDoUsuario(usuarioLogado.id);
+    const response = await apiFetch(
+      agendado ? "/api/pix/agendar" : "/api/pix/transferir",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          contaOrigemId: contaOrigem.id,
+          chaveDestino: chave,
+          valor: valor,
+          descricao: descricao,
+          latitude: latitude,
+          longitude: longitude,
+          cidade: cidade,
+          estado: estado,
+          ...(agendado ? { dataAgendamento } : {}),
+        }),
       },
-      body: JSON.stringify({
-        contaOrigemId: contaOrigem.id,
-        chaveDestino: chave,
-        valor: valor,
-        descricao: descricao,
-        latitude: latitude,
-        longitude: longitude,
-        cidade: cidade,
-        estado: estado,
-        ...(agendado ? { dataAgendamento } : {}),
-      }),
-    });
+    );
 
     if (!response.ok) {
       const erro = await response.json().catch(() => ({}));
@@ -432,7 +581,10 @@ async function confirmarEnviarPix() {
 
     const transacao = await response.json();
     if (agendado) {
-      showNotification("Pix agendado com sucesso!", "success");
+      const avisoLocalizacao = motivoLocalizacaoIndisponivel
+        ? ` Localização não registrada: ${motivoLocalizacaoIndisponivel}.`
+        : "";
+      showNotification(`Pix agendado com sucesso!${avisoLocalizacao}`, "success", 6000);
       closeModal("enviarPixModal");
       await atualizarDashboard();
       return;
@@ -448,11 +600,15 @@ async function confirmarEnviarPix() {
       return;
     }
 
-    showNotification("Pix enviado com sucesso!", "success");
+    const avisoLocalizacao = motivoLocalizacaoIndisponivel
+      ? ` Localização não registrada: ${motivoLocalizacaoIndisponivel}.`
+      : "";
+    showNotification(`Pix enviado com sucesso!${avisoLocalizacao}`, "success", 6000);
+    await verificarNovasNotificacoes();
     closeModal("enviarPixModal");
     await atualizarDashboard();
   } catch (error) {
-    showNotification("Erro ao processar transação", "error");
+    showNotification(error.message || "Erro ao processar transação", "error");
   }
 }
 
@@ -468,7 +624,7 @@ async function gerarChavePix() {
   if (!chave) return showNotification("Insira um valor", "error");
 
   try {
-    const conta = await obterOuCriarContaDoUsuario(usuarioLogado.id);
+    const conta = obterContaDoUsuario(usuarioLogado.id);
 
     const response = await apiFetch("/api/pix/chaves", {
       method: "POST",
@@ -490,36 +646,47 @@ async function gerarChavePix() {
       showNotification("Erro ao registrar chave", "error");
     }
   } catch (error) {
-    showNotification("Erro de conexão", "error");
+    showNotification(error.message || "Erro ao registrar chave", "error");
   }
 }
 
 function carregarMinhasChavesPix() {
+  const conta = encontrarContaDoUsuario(usuarioLogado?.id);
   const minhasChaves = chavePixDatabase.filter(
-    (c) => c.usuarioId === usuarioLogado.id,
+    (c) => c.usuarioId === usuarioLogado?.id || (conta && c.contaId === conta.id),
   );
   const container = document.getElementById("minhasChavesPix");
   const receberContainer = document.getElementById("receberPixChaves");
 
-  if (minhasChaves.length === 0) {
+  const chavesUnicas = [];
+  const valoresVistos = new Set();
+  for (const c of minhasChaves) {
+    const v = (c.chave || c.valor || "").trim();
+    if (v && !valoresVistos.has(v)) {
+      valoresVistos.add(v);
+      chavesUnicas.push(c);
+    }
+  }
+
+  if (chavesUnicas.length === 0) {
     container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🔑</div><div class="empty-state-text">Nenhuma chave cadastrada</div></div>`;
     receberContainer.innerHTML =
       '<div style="color: var(--text-light); text-align: center;">Nenhuma chave</div>';
   } else {
-    container.innerHTML = minhasChaves
+    container.innerHTML = chavesUnicas
       .map(
         (c) => `
             <div style="background: var(--bg-color); padding: 12px 16px; border-radius: var(--radius-sm); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
                 <div>
                     <div style="font-size: 11px; color: var(--text-light); text-transform: uppercase; font-weight: bold;">${c.tipo}</div>
-                                <strong style="color: var(--text-dark);">${c.chave}</strong>
+                    <strong style="color: var(--text-dark);">${c.chave}</strong>
                 </div>
                 <button onclick="removerChavePix('${c.chave}')" style="background: none; border: none; color: var(--danger-red); font-size: 16px;"><i class="fas fa-trash-alt"></i></button>
             </div>`,
       )
       .join("");
 
-    receberContainer.innerHTML = minhasChaves
+    receberContainer.innerHTML = chavesUnicas
       .map(
         (c) => `
             <div style="background: white; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); cursor: pointer;" onclick="navigator.clipboard.writeText('${c.chave}'); showNotification('Copiado!', 'success');">
@@ -548,6 +715,9 @@ async function removerChavePix(valor) {
 
 function renderTransacoes(transacoes, containerId) {
   const container = document.getElementById(containerId);
+  const contaUsuario = usuarioLogado
+    ? encontrarContaDoUsuario(usuarioLogado.id)
+    : null;
   if (transacoes.length === 0) {
     container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-text">Nenhuma movimentação</div></div>`;
   } else {
@@ -556,23 +726,61 @@ function renderTransacoes(transacoes, containerId) {
         (t) => {
           const loc = t.cidade
             ? (t.estado ? `${t.cidade}, ${t.estado}` : t.cidade)
-            : (t.latitude && t.longitude ? `${t.latitude.toFixed(2)}, ${t.longitude.toFixed(2)}` : null);
+            : (t.latitude != null && t.longitude != null
+              ? `${t.latitude.toFixed(4)}, ${t.longitude.toFixed(4)}`
+              : null);
           const locBadge = loc
             ? `<span class="transaction-location" title="Localização registrada"><i class="fas fa-map-marker-alt"></i> ${loc}</span>`
+            : '<span class="transaction-location transaction-location-missing" title="O dispositivo não forneceu localização"><i class="fas fa-location-crosshairs"></i> Localização não registrada</span>';
+          const statusTransacao = {
+            PENDENTE: "Pendente",
+            CONCLUIDA: "Concluída",
+            CANCELADA: "Cancelada",
+            ESTORNADA: "Estornada",
+          }[t.status] || "Status indisponível";
+          const podeEstornar = t.status === "CONCLUIDA"
+            && t.contaDestinoId === contaUsuario?.id;
+          const botaoEstorno = podeEstornar
+            ? `<button type="button" class="transaction-refund-button" onclick="estornarPix('${t.id}')"><i class="fas fa-rotate-left"></i> Estornar Pix</button>`
             : "";
           return `
-        (t) => `
             <div class="transaction-item">
                 <div class="transaction-icon ${t.tipo}">${t.tipo === "sent" ? '<i class="fas fa-arrow-up"></i>' : '<i class="fas fa-arrow-down"></i>'}</div>
                 <div class="transaction-info">
                     <div class="transaction-description">${t.descricao}</div>
-                    <div class="transaction-date">${t.data} - ${t.hora} ${locBadge}</div>
+                    <div class="transaction-date">${t.data} - ${t.hora} · ${statusTransacao} ${locBadge}</div>
+                    ${botaoEstorno}
                 </div>
                 <div class="transaction-amount ${t.tipo}">${t.tipo === "sent" ? "-" : "+"} R$ ${t.valor.toFixed(2).replace(".", ",")}</div>
             </div>`;
         },
       )
       .join("");
+  }
+}
+
+async function estornarPix(transacaoId) {
+  if (!confirm("Confirma o estorno deste Pix recebido? O valor será debitado da sua conta.")) {
+    return;
+  }
+  const motivo = prompt("Informe o motivo do estorno (opcional):");
+  if (motivo === null) return;
+
+  try {
+    const response = await apiFetch(`/api/pix/transacoes/${transacaoId}/estornar`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ motivo }),
+    });
+    const resultado = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      showNotification(resultado.erro || "Não foi possível estornar este Pix", "error");
+      return;
+    }
+    await atualizarDashboard();
+    showNotification(resultado.mensagem || "Pix estornado com sucesso", "success");
+  } catch (error) {
+    showNotification("Erro de conexão ao solicitar o estorno", "error");
   }
 }
 
@@ -714,14 +922,22 @@ function gerarRelatorio() {
 async function atualizarDashboard() {
   try {
     await carregarDadosPersistidos();
-    const conta = encontrarContaDoUsuario(usuarioLogado.id);
+    let conta = encontrarContaDoUsuario(usuarioLogado.id);
+    if (!conta) {
+      try {
+        conta = await obterOuCriarContaDoUsuario(usuarioLogado.id);
+        await carregarDadosPersistidos();
+        conta = encontrarContaDoUsuario(usuarioLogado.id) || conta;
+      } catch (e) {
+        console.warn("Erro ao obter ou criar conta na dashboard:", e);
+      }
+    }
 
     if (conta) {
-
       // Atualiza a UI
       document.getElementById("saldoDisplay").textContent =
-        `R$ ${conta.saldo.toFixed(2).replace(".", ",")}`;
-      document.getElementById("numeroContaDisplay").textContent = conta.numero;
+        `R$ ${(conta.saldo || 0).toFixed(2).replace(".", ",")}`;
+      document.getElementById("numeroContaDisplay").textContent = conta.numero || "-";
 
       carregarUltimasTransacoes();
       carregarMinhasChavesPix();
@@ -804,12 +1020,12 @@ async function carregarHistoricoAtividades() {
   }
 }
 
-function showNotification(message, type = "success") {
+function showNotification(message, type = "success", duration = 3000) {
   const notif = document.getElementById("notification");
   notif.className = `notification ${type}`;
   document.getElementById("notificationText").textContent = message;
   notif.classList.add("show");
-  setTimeout(() => notif.classList.remove("show"), 3000);
+  setTimeout(() => notif.classList.remove("show"), duration);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -825,19 +1041,24 @@ document.addEventListener("DOMContentLoaded", () => {
       `Olá, ${primeiroNome}`;
 
     atualizarDashboard();
+    verificarNovasNotificacoes();
   }
 
+  window.setInterval(verificarNovasNotificacoes, 3000);
   window.setInterval(async () => {
     if (!usuarioLogado?.id) return;
 
     try {
       await carregarDadosPersistidos();
-      const conta = encontrarContaDoUsuario(usuarioLogado.id);
+      let conta = encontrarContaDoUsuario(usuarioLogado.id);
+      if (!conta) {
+        conta = await obterOuCriarContaDoUsuario(usuarioLogado.id);
+      }
       if (!conta) return;
 
       document.getElementById("saldoDisplay").textContent =
-        `R$ ${conta.saldo.toFixed(2).replace(".", ",")}`;
-      document.getElementById("numeroContaDisplay").textContent = conta.numero;
+        `R$ ${(conta.saldo || 0).toFixed(2).replace(".", ",")}`;
+      document.getElementById("numeroContaDisplay").textContent = conta.numero || "-";
       carregarUltimasTransacoes();
 
       if (document.getElementById("historyPage").classList.contains("active")) {

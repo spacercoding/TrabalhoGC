@@ -8,6 +8,7 @@ import com.trabalhogc.model.TipoChavePix;
 import com.trabalhogc.model.TransacaoPix;
 import com.trabalhogc.reps.ContaBancariaRepository;
 import com.trabalhogc.reps.ChavePixRepository;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -118,12 +119,18 @@ public class PixRestController {
             Double valor = Double.valueOf(payload.get("valor").toString());
             LocalDateTime dataAgendamento = LocalDateTime.parse((String) payload.get("dataAgendamento"));
 
+            Double latitude = payload.get("latitude") != null ? Double.valueOf(payload.get("latitude").toString()) : null;
+            Double longitude = payload.get("longitude") != null ? Double.valueOf(payload.get("longitude").toString()) : null;
+            String cidade = payload.get("cidade") != null ? payload.get("cidade").toString() : null;
+            String estado = payload.get("estado") != null ? payload.get("estado").toString() : null;
+
             ContaBancaria origem = contaRepository.buscarPorId(contaOrigemId);
             if (origem == null) {
                 return ResponseEntity.badRequest().body(Map.of("erro", "Conta de origem não encontrada"));
             }
 
-            TransacaoPix transacao = pixControl.agendarTransferencia(origem, chaveDestino, valor, dataAgendamento);
+            TransacaoPix transacao = pixControl.agendarTransferencia(
+                    origem, chaveDestino, valor, dataAgendamento, latitude, longitude, cidade, estado);
             registrarAtividade(origem.getUsuarioId(), "PIX_AGENDADO",
                     String.format(java.util.Locale.forLanguageTag("pt-BR"),
                             "Pix de R$ %.2f agendado para %s.", valor, dataAgendamento));
@@ -193,17 +200,24 @@ public class PixRestController {
         }
     }
     @PostMapping("/transacoes/{id}/estornar")
-    public ResponseEntity<?> estornar(@PathVariable UUID id, @RequestBody(required = false) Map<String, String> payload) {
+    public ResponseEntity<?> estornar(@PathVariable UUID id,
+            @RequestBody(required = false) Map<String, String> payload, HttpSession session) {
         try {
+            UUID usuarioSolicitanteId = (UUID) session.getAttribute("usuarioAutenticadoId");
+            if (usuarioSolicitanteId == null) {
+                return ResponseEntity.status(401).body(Map.of("sucesso", false,
+                        "erro", "Faça login para solicitar o estorno."));
+            }
             String motivo = payload != null ? payload.get("motivo") : null;
-            boolean sucesso = pixControl.estornarTransacaoPix(id, motivo);
+            boolean sucesso = pixControl.estornarTransacaoPix(id, motivo, usuarioSolicitanteId);
             if (sucesso) {
                 return ResponseEntity.ok(Map.of("sucesso", true, "mensagem", "Transação estornada com sucesso. Saldo restituído."));
             } else {
                 return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro", "Não foi possível estornar a transação."));
             }
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro", e.getMessage()));
+            return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro",
+                    e.getMessage() != null ? e.getMessage() : "Dados inválidos para o estorno."));
         }
     }
 }

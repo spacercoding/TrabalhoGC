@@ -117,11 +117,17 @@ public class PixControl {
         repositorioDeChaves.salvar(chave);
         try {
             if (conta.getChavesPix() != null) {
-                conta.getChavesPix().add(chave);
+                boolean exists = conta.getChavesPix().stream()
+                        .anyMatch(k -> valor.equalsIgnoreCase(k.getValor()));
+                if (!exists) {
+                    conta.getChavesPix().add(chave);
+                }
             }
         } catch (Exception ignored) {
         }
-        conta.setChavePix(valor);
+        if (conta.getChavePix() == null || conta.getChavePix().isBlank()) {
+            conta.setChavePix(valor);
+        }
         repositorioDeContas.salvar(conta);
 
         return chave;
@@ -172,6 +178,15 @@ public class PixControl {
         return novaChavePix;
     }
 
+    public void editarChave(String valor, String tipo, UUID contaId) {
+        ContaBancaria conta = repositorioDeContas.buscarPorId(contaId);
+
+        repositorioDeChaves.deletarPorValor(valor);
+        conta.setChavePix(null);
+        conta.setChavePix(associarChave(valor, tipo, contaId).getChave());
+
+    }
+
     public TransacaoPix iniciarTransferencia(ContaBancaria contaOrigem, String chaveDestino, Double valor) {
         return iniciarTransferencia(contaOrigem, chaveDestino, valor, null, null, null, null);
     }
@@ -186,8 +201,12 @@ public class PixControl {
         }
         validarLimiteNoturno(valor);
 
-        ChavePix chave = repositorioDeChaves.buscarPorValor(chaveDestino);
+        ChavePix chave = repositorioDeChaves != null ? repositorioDeChaves.buscarPorValor(chaveDestino.trim()) : null;
         ContaBancaria contaDestino = chave != null ? chave.getContaBancaria() : null;
+
+        if (contaDestino == null && repositorioDeContas != null) {
+            contaDestino = repositorioDeContas.buscaPorChave(chaveDestino.trim());
+        }
 
         if (contaDestino == null) {
             throw new IllegalArgumentException("Conta de destino não encontrada para a chave fornecida.");
@@ -198,6 +217,7 @@ public class PixControl {
 
         if (notificacaoControl != null && contaOrigem != null) {
             notificacaoControl.notificarUsuarioSobreTransacao(contaOrigem.getUsuarioId(), transacao);
+            notificacaoControl.notificarUsuarioSobreTransacao(contaDestino.getUsuarioId(), transacao);
         }
 
         return transacao;
@@ -205,7 +225,14 @@ public class PixControl {
 
     public TransacaoPix agendarTransferencia(ContaBancaria contaOrigem, String chaveDestino,
             Double valor, LocalDateTime dataAgendamento) {
-        LocalDateTime agora = LocalDateTime.now(ZoneId.of("America/Sao_Paulo"));
+        return agendarTransferencia(contaOrigem, chaveDestino, valor, dataAgendamento,
+                null, null, null, null);
+    }
+
+    public TransacaoPix agendarTransferencia(ContaBancaria contaOrigem, String chaveDestino,
+            Double valor, LocalDateTime dataAgendamento, Double latitude, Double longitude,
+            String cidade, String estado) {
+        LocalDateTime agora = LocalDateTime.now(clock);
         if (dataAgendamento == null || !dataAgendamento.isAfter(agora)) {
             throw new IllegalArgumentException("A data do agendamento deve ser futura.");
         }
@@ -215,14 +242,19 @@ public class PixControl {
         if (repositorioDeTransacoes == null) {
             throw new IllegalStateException("Repositório de transações não foi inicializado.");
         }
+        validarLimiteNoturno(valor, dataAgendamento.toLocalTime());
 
-        ChavePix chave = repositorioDeChaves.buscarPorValor(chaveDestino);
+        ChavePix chave = repositorioDeChaves != null ? repositorioDeChaves.buscarPorValor(chaveDestino.trim()) : null;
         ContaBancaria contaDestino = chave != null ? chave.getContaBancaria() : null;
+        if (contaDestino == null && repositorioDeContas != null) {
+            contaDestino = repositorioDeContas.buscaPorChave(chaveDestino.trim());
+        }
         if (contaDestino == null) {
             throw new IllegalArgumentException("Conta de destino não encontrada para a chave fornecida.");
         }
 
-        TransacaoPix transacao = new TransacaoPix(contaOrigem, contaDestino, valor);
+        TransacaoPix transacao = new TransacaoPix(
+            contaOrigem, contaDestino, valor, latitude, longitude, cidade, estado);
         transacao.setDataAgendamento(dataAgendamento);
         adicionarTransacaoAoHistorico(transacao);
         return transacao;
@@ -256,7 +288,7 @@ public class PixControl {
             return false;
         } 
         if (transacao.getDataAgendamento() != null
-                && LocalDateTime.now(ZoneId.of("America/Sao_Paulo")).isBefore(transacao.getDataAgendamento())) {
+            && LocalDateTime.now(clock).isBefore(transacao.getDataAgendamento())) {
             return false;
         }
         validarLimiteNoturno(transacao.getValor());
@@ -288,7 +320,7 @@ public class PixControl {
         if (repositorioDeTransacoes == null) {
             return;
         }
-        LocalDateTime agora = LocalDateTime.now(ZoneId.of("America/Sao_Paulo"));
+        LocalDateTime agora = LocalDateTime.now(clock);
         for (TransacaoPix transacao : repositorioDeTransacoes.buscarPorStatus(StatusTransacao.PENDENTE)) {
             if (transacao.getDataAgendamento() != null && !transacao.getDataAgendamento().isAfter(agora)) {
                 try {
@@ -315,12 +347,15 @@ public class PixControl {
     }
 
     private void validarLimiteNoturno(Double valor) {
-        LocalTime agora = LocalTime.now(clock);
-        boolean horarioNoturno = !agora.isBefore(INICIO_HORARIO_NOTURNO)
-                || agora.isBefore(FIM_HORARIO_NOTURNO);
+        validarLimiteNoturno(valor, LocalTime.now(clock));
+    }
+
+    private void validarLimiteNoturno(Double valor, LocalTime horario) {
+        boolean horarioNoturno = !horario.isBefore(INICIO_HORARIO_NOTURNO)
+                || horario.isBefore(FIM_HORARIO_NOTURNO);
         if (horarioNoturno && valor != null && valor > LIMITE_TRANSFERENCIA_NOTURNA) {
             throw new IllegalArgumentException(
-                    "Após as 21:00, transferências acima de R$ 2.000,00 não são permitidas.");
+                    "Transferências acima de R$ 2.000,00 não são permitidas entre 21:00 e 06:00.");
         }
     }
 
@@ -354,7 +389,7 @@ public class PixControl {
         return cancelou;
     }
 
-    public boolean estornarTransacaoPix(UUID transacaoId, String motivo) {
+    public boolean estornarTransacaoPix(UUID transacaoId, String motivo, UUID usuarioSolicitanteId) {
         if (transacaoId == null) {
             throw new IllegalArgumentException("ID da transação não pode ser nulo.");
         }
@@ -367,13 +402,17 @@ public class PixControl {
             throw new IllegalArgumentException("Transação não encontrada.");
         }
 
+        ContaBancaria destino = transacao.getDestino();
+        if (usuarioSolicitanteId == null || destino == null
+                || !usuarioSolicitanteId.equals(destino.getUsuarioId())) {
+            throw new SecurityException("Somente o usuário que recebeu o Pix pode solicitar o estorno.");
+        }
+
         if (transacao.getStatus() != StatusTransacao.CONCLUIDA) {
             throw new IllegalStateException("Apenas transações concluídas podem ser estornadas.");
         }
 
         ContaBancaria origem = transacao.getOrigem();
-        ContaBancaria destino = transacao.getDestino();
-
         if (origem == null || destino == null) {
             throw new IllegalStateException("Contas associadas à transação não foram encontradas.");
         }
@@ -400,10 +439,6 @@ public class PixControl {
         }
 
         return estornou;
-    }
-
-    public boolean estornarTransacaoPix(UUID transacaoId) {
-        return estornarTransacaoPix(transacaoId, "Transação indevida reportada");
     }
 
     public List<TransacaoPix> listarTodasTransacoes() {

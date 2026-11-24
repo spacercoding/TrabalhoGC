@@ -78,27 +78,11 @@ function encontrarContaDoUsuario(usuarioId) {
   return contasDatabase.find((conta) => conta.usuarioId === usuarioId);
 }
 
-async function obterOuCriarContaDoUsuario(usuarioId) {
-  const contaExistente = encontrarContaDoUsuario(usuarioId);
-  if (contaExistente) return contaExistente;
-
-  const response = await apiFetch("/api/contas", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      usuarioId,
-      agencia: "0001",
-      numero: `9${Date.now().toString().slice(-6)}`,
-    }),
-  });
-
-  if (!response.ok) {
-    const erro = await response.json().catch(() => ({}));
-    throw new Error(erro.erro || "Não foi possível criar a conta bancária");
+function obterContaDoUsuario(usuarioId) {
+  const conta = encontrarContaDoUsuario(usuarioId);
+  if (!conta) {
+    throw new Error("Conta bancária não encontrada para este usuário.");
   }
-
-  const conta = await response.json();
-  contasDatabase.push(conta);
   return conta;
 }
 
@@ -512,7 +496,7 @@ async function confirmarEnviarPix() {
       }
     }
 
-    const contaOrigem = await obterOuCriarContaDoUsuario(usuarioLogado.id);
+    const contaOrigem = obterContaDoUsuario(usuarioLogado.id);
     const response = await apiFetch(
       agendado ? "/api/pix/agendar" : "/api/pix/transferir",
       {
@@ -569,7 +553,7 @@ async function confirmarEnviarPix() {
     closeModal("enviarPixModal");
     await atualizarDashboard();
   } catch (error) {
-    showNotification("Erro ao processar transação", "error");
+    showNotification(error.message || "Erro ao processar transação", "error");
   }
 }
 
@@ -585,7 +569,7 @@ async function gerarChavePix() {
   if (!chave) return showNotification("Insira um valor", "error");
 
   try {
-    const conta = await obterOuCriarContaDoUsuario(usuarioLogado.id);
+    const conta = obterContaDoUsuario(usuarioLogado.id);
 
     const response = await apiFetch("/api/pix/chaves", {
       method: "POST",
@@ -607,7 +591,7 @@ async function gerarChavePix() {
       showNotification("Erro ao registrar chave", "error");
     }
   } catch (error) {
-    showNotification("Erro de conexão", "error");
+    showNotification(error.message || "Erro ao registrar chave", "error");
   }
 }
 

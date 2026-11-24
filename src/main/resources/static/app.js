@@ -89,17 +89,7 @@ function encontrarContaDoUsuario(usuarioId) {
   );
 }
 
-async function obterOuCriarContaDoUsuario(usuarioId) {
-  let contaExistente = encontrarContaDoUsuario(usuarioId);
-  if (contaExistente) return contaExistente;
-
-  try {
-    await carregarDadosPersistidos();
-    contaExistente = encontrarContaDoUsuario(usuarioId);
-    if (contaExistente) return contaExistente;
-  } catch (e) {
-    console.warn("Erro ao recarregar dados persistidos:", e);
-  }
+async function criarContaDoUsuario(usuarioId) {
 
   const numeroAleatorio = `${Math.floor(10000 + Math.random() * 90000)}-${Math.floor(Math.random() * 10)}`;
   const response = await apiFetch("/api/contas", {
@@ -123,6 +113,11 @@ async function obterOuCriarContaDoUsuario(usuarioId) {
     contasDatabase[idx] = conta;
   } else {
     contasDatabase.push(conta);
+  }
+function obterContaDoUsuario(usuarioId) {
+  const conta = encontrarContaDoUsuario(usuarioId);
+  if (!conta) {
+    throw new Error("Conta bancária não encontrada para este usuário.");
   }
   return conta;
 }
@@ -556,7 +551,7 @@ async function confirmarEnviarPix() {
       }
     }
 
-    const contaOrigem = await obterOuCriarContaDoUsuario(usuarioLogado.id);
+    const contaOrigem = obterContaDoUsuario(usuarioLogado.id);
     const response = await apiFetch(
       agendado ? "/api/pix/agendar" : "/api/pix/transferir",
       {
@@ -613,7 +608,7 @@ async function confirmarEnviarPix() {
     closeModal("enviarPixModal");
     await atualizarDashboard();
   } catch (error) {
-    showNotification("Erro ao processar transação", "error");
+    showNotification(error.message || "Erro ao processar transação", "error");
   }
 }
 
@@ -629,7 +624,7 @@ async function gerarChavePix() {
   if (!chave) return showNotification("Insira um valor", "error");
 
   try {
-    const conta = await obterOuCriarContaDoUsuario(usuarioLogado.id);
+    const conta = obterContaDoUsuario(usuarioLogado.id);
 
     const response = await apiFetch("/api/pix/chaves", {
       method: "POST",
@@ -651,7 +646,7 @@ async function gerarChavePix() {
       showNotification("Erro ao registrar chave", "error");
     }
   } catch (error) {
-    showNotification("Erro de conexão", "error");
+    showNotification(error.message || "Erro ao registrar chave", "error");
   }
 }
 

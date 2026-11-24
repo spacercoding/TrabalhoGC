@@ -29,7 +29,7 @@ public class ChavePixRepositoryJpaImpl implements ChavePixRepository {
         if (valor == null) {
             return null;
         }
-        return jpaRepository.findByValor(valor).orElse(null);
+        return jpaRepository.findByValorComConta(valor.trim()).orElse(null);
     }
 
     @Override

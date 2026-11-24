@@ -47,6 +47,11 @@ public class ContaBancariaRepositoryJpaImpl implements ContaBancariaRepository {
         if (chave == null || chave.isBlank()) {
             return null;
         }
-        return jpaRepository.findByChavePix(chave).orElse(null);
+        String chaveLimpa = chave.trim();
+        List<ContaBancaria> contas = jpaRepository.buscarPorQualquerChave(chaveLimpa);
+        if (!contas.isEmpty()) {
+            return contas.get(0);
+        }
+        return jpaRepository.findByChavePix(chaveLimpa).orElse(null);
     }
 }

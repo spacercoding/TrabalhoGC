@@ -89,6 +89,12 @@ public class ContaBancariaRestController {
     public ResponseEntity<?> criar(@RequestBody Map<String, String> payload) {
         try {
             UUID usuarioId = UUID.fromString(payload.get("usuarioId"));
+            for (ContaBancaria c : contaRepository.listarTodas()) {
+                if (c.getUsuarioId() != null && c.getUsuarioId().equals(usuarioId)) {
+                    return ResponseEntity.ok(c);
+                }
+            }
+
             String agencia = payload.get("agencia");
             String numero = payload.get("numero");
             String chavePix = payload.get("chavePix");

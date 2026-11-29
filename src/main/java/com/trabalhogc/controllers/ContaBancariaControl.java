@@ -26,6 +26,12 @@ public class ContaBancariaControl {
             throw new IllegalArgumentException("Usuário não encontrado. Não é possível criar a conta.");
         }
 
+        for (ContaBancaria c : contaRepository.listarTodas()) {
+            if (c.getUsuarioId() != null && c.getUsuarioId().equals(usuarioId)) {
+                return c;
+            }
+        }
+
         ContaBancaria novaConta = new ContaBancaria(usuario, agencia, numero, null);
         return contaRepository.salvar(novaConta);
     }
@@ -40,7 +46,13 @@ public class ContaBancariaControl {
             throw new IllegalArgumentException("Usuário não encontrado. Não é possível criar a conta.");
         }
 
-        ContaBancaria novaConta = new ContaBancaria(usuarioId, agencia, numero, chavePix);
+        for (ContaBancaria c : contaRepository.listarTodas()) {
+            if (c.getUsuarioId() != null && c.getUsuarioId().equals(usuarioId)) {
+                return c;
+            }
+        }
+
+        ContaBancaria novaConta = new ContaBancaria(usuario, agencia, numero, chavePix);
         return contaRepository.salvar(novaConta);
     }
 

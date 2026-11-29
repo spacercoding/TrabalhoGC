@@ -115,6 +115,17 @@ async function criarContaDoUsuario(usuarioId) {
   } else {
     contasDatabase.push(conta);
   }
+  return conta;
+}
+
+async function obterOuCriarContaDoUsuario(usuarioId) {
+  const existente = encontrarContaDoUsuario(usuarioId);
+  if (existente) {
+    return existente;
+  }
+  return criarContaDoUsuario(usuarioId);
+}
+
 function obterContaDoUsuario(usuarioId) {
   const conta = encontrarContaDoUsuario(usuarioId);
   if (!conta) {
@@ -661,13 +672,14 @@ async function gerarChavePix() {
   }
 }
 
+let chavePixSelecionada = null;
+
 function carregarMinhasChavesPix() {
   const conta = encontrarContaDoUsuario(usuarioLogado?.id);
   const minhasChaves = chavePixDatabase.filter(
     (c) => c.usuarioId === usuarioLogado?.id || (conta && c.contaId === conta.id),
   );
   const container = document.getElementById("minhasChavesPix");
-  const receberContainer = document.getElementById("receberPixChaves");
 
   const chavesUnicas = [];
   const valoresVistos = new Set();
@@ -679,35 +691,44 @@ function carregarMinhasChavesPix() {
     }
   }
 
+  if (chavePixSelecionada && !valoresVistos.has(chavePixSelecionada)) {
+    chavePixSelecionada = null;
+  }
+
   if (chavesUnicas.length === 0) {
-    container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🔑</div><div class="empty-state-text">Nenhuma chave cadastrada</div></div>`;
-    receberContainer.innerHTML =
-      '<div style="color: var(--text-light); text-align: center;">Nenhuma chave</div>';
+    container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🔑</div><div class="empty-state-text">Nenhuma chave Pix cadastrada ainda. Cadastre uma nova chave abaixo para começar.</div></div>`;
   } else {
     container.innerHTML = chavesUnicas
-      .map(
-        (c) => `
-            <div style="background: var(--bg-color); padding: 12px 16px; border-radius: var(--radius-sm); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                    <div style="font-size: 11px; color: var(--text-light); text-transform: uppercase; font-weight: bold;">${c.tipo}</div>
-                    <strong style="color: var(--text-dark);">${c.chave}</strong>
+      .map((c) => {
+        const selecionada = chavePixSelecionada === c.chave;
+        return `
+            <div class="pix-key-item${selecionada ? " selected" : ""}" onclick="selecionarChavePix('${c.chave}')">
+                <div class="pix-key-info">
+                    <div class="pix-key-type">${c.tipo}</div>
+                    <strong class="pix-key-value">${c.chave}</strong>
                 </div>
-                <button onclick="removerChavePix('${c.chave}')" style="background: none; border: none; color: var(--danger-red); font-size: 16px;"><i class="fas fa-trash-alt"></i></button>
-            </div>`,
-      )
-      .join("");
-
-    receberContainer.innerHTML = chavesUnicas
-      .map(
-        (c) => `
-            <div style="background: white; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); cursor: pointer;" onclick="navigator.clipboard.writeText('${c.chave}'); showNotification('Copiado!', 'success');">
-                <div style="font-size: 11px; color: var(--text-light); text-transform: uppercase; font-weight: bold; margin-bottom: 4px;">${c.tipo}</div>
-                <strong style="word-break: break-all; color: var(--primary-color);">${c.chave}</strong>
-                <i class="far fa-copy" style="float: right; color: var(--text-light);"></i>
-            </div>`,
-      )
+                <div class="pix-key-actions">
+                    <button type="button" class="pix-key-action-btn" title="Copiar chave" aria-label="Copiar chave" onclick="event.stopPropagation(); copiarChavePix('${c.chave}')">
+                        <i class="far fa-copy"></i>
+                    </button>
+                    <button type="button" class="pix-key-action-btn pix-key-delete-btn" title="Excluir chave" aria-label="Excluir chave" onclick="event.stopPropagation(); removerChavePix('${c.chave}')">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+            </div>`;
+      })
       .join("");
   }
+}
+
+function selecionarChavePix(valor) {
+  chavePixSelecionada = chavePixSelecionada === valor ? null : valor;
+  carregarMinhasChavesPix();
+}
+
+function copiarChavePix(valor) {
+  navigator.clipboard.writeText(valor);
+  showNotification("Chave Pix copiada!", "success");
 }
 
 async function removerChavePix(valor) {

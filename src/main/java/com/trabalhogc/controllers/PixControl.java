@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
+import io.micrometer.core.instrument.Counter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -34,6 +35,7 @@ public class PixControl {
     private ChavePixRepository repositorioDeChaves;
     private TransacaoPixRepository repositorioDeTransacoes;
     private NotificacaoControl notificacaoControl;
+    private Counter pixAmountCounter;
     private ReciboPix recibo;
     private Clock clock;
 
@@ -66,6 +68,10 @@ public class PixControl {
         this.notificacaoControl = notificacaoControl;
         this.clock = clock;
         this.recibo = new ReciboPix(0, "", "", "", "");
+    }
+
+    public void setPixAmountCounter(Counter pixAmountCounter) {
+        this.pixAmountCounter = pixAmountCounter;
     }
 
     public String gerarChaveAleatoria() {
@@ -325,6 +331,10 @@ public class PixControl {
         if (notificacaoControl != null) {
             notificacaoControl.notificarUsuarioSobreTransacao(origem.getUsuarioId(), transacao);
             notificacaoControl.notificarUsuarioSobreTransacao(destino.getUsuarioId(), transacao);
+        }
+
+        if (pixAmountCounter != null && transacao.getValor() != null) {
+            pixAmountCounter.increment(transacao.getValor());
         }
 
         return true;

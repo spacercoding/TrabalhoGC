@@ -85,29 +85,30 @@ public class CorrelationAndMetricsFilter extends OncePerRequestFilter {
             fields.put("route", route);
             fields.put("status_code", status);
             fields.put("duration_seconds", elapsed / 1_000_000_000.0);
-            LOG.info(StructuredLog.asJson(fields));
+            String jsonLog = StructuredLog.asJson(fields);
+            if (status >= 500) {
+                LOG.error(jsonLog);
+            } else {
+                LOG.info(jsonLog);
+            }
         }
     }
 
     static String normalizeRoute(HttpServletRequest request) {
-        Object matchingPattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-        if (matchingPattern instanceof String pattern && !pattern.isBlank()) {
-            return pattern;
-        }
-
-        String uri = request.getRequestURI();
-        if (uri == null || uri.isBlank()) {
+        if (request == null) {
             return "unknown";
         }
-
-        String[] segments = uri.split("/");
-        for (int i = 0; i < segments.length; i++) {
-            if (UUID_SEGMENT.matcher(segments[i]).matches()
-                    || NUMERIC_SEGMENT.matcher(segments[i]).matches()) {
-                segments[i] = "{id}";
-            }
+        Object bestPattern = request.getAttribute(
+                org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        if (bestPattern instanceof String pattern && !pattern.isBlank()) {
+            return pattern;
         }
-        String normalized = String.join("/", segments);
-        return normalized.startsWith("/") ? normalized : "/" + normalized;
+        String uri = request.getRequestURI();
+        if (uri == null) {
+            return "unknown";
+        }
+        return uri.replaceAll(
+                "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+                "{id}");
     }
 }

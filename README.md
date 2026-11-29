@@ -104,7 +104,7 @@ O Prometheus já está configurado como data source. Os dashboards são criados 
 
 Queries sugeridas:
 
-- Taxa de requisições: `sum by (route) (rate(http_requests_total[1m]))`
+- Taxa de requisições sem séries inativas: `sum by (route) (rate(http_requests_total[1m])) > 0`
 - Taxa de erros: `sum by (route) (rate(http_requests_total{status_code="500"}[1m]))`
-- Latência P95: `histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket[1m])))`
+- Latência P95 sem séries inativas: `histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket[1m]))) > 0`
 - Volume de PIX: `sum(pix_amount_reais_total)`

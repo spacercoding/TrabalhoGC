@@ -40,7 +40,7 @@ public class ContaBancaria {
     @Column(name = "status", nullable = false)
     private StatusConta status;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "usuario_id")
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "contas"})
     private Usuario usuario;

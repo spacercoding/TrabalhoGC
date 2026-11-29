@@ -65,31 +65,41 @@ async function carregarDadosPersistidos() {
       ? new Date(transacao.dataHora).toLocaleTimeString("pt-BR")
       : "",
   }));
-  chavePixDatabase = contasDatabase.flatMap((conta) =>
-    (conta.chavesPix || []).map((chave) => ({
+  chavePixDatabase = contasDatabase.flatMap((conta) => {
+    const chaves = [...(conta.chavesPix || [])];
+    if (conta.chavePix && !chaves.some((c) => (c.valor || c.chave) === conta.chavePix)) {
+      chaves.push({ valor: conta.chavePix, tipo: "CHAVE" });
+    }
+    return chaves.map((chave) => ({
       ...chave,
-      chave: chave.valor,
-      usuarioId: conta.usuarioId,
+      chave: chave.valor || chave.chave,
+      usuarioId: conta.usuarioId || conta.usuario?.id,
       contaId: conta.id,
-    })),
-  );
+    }));
+  });
 }
 
 function encontrarContaDoUsuario(usuarioId) {
-  return contasDatabase.find((conta) => conta.usuarioId === usuarioId);
+  if (!usuarioId) return null;
+  return contasDatabase.find(
+    (conta) =>
+      conta.usuarioId === usuarioId ||
+      conta.usuario?.id === usuarioId ||
+      String(conta.usuarioId) === String(usuarioId) ||
+      String(conta.usuario?.id) === String(usuarioId),
+  );
 }
 
-async function obterOuCriarContaDoUsuario(usuarioId) {
-  const contaExistente = encontrarContaDoUsuario(usuarioId);
-  if (contaExistente) return contaExistente;
+async function criarContaDoUsuario(usuarioId) {
 
+  const numeroAleatorio = `${Math.floor(10000 + Math.random() * 90000)}-${Math.floor(Math.random() * 10)}`;
   const response = await apiFetch("/api/contas", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       usuarioId,
       agencia: "0001",
-      numero: `9${Date.now().toString().slice(-6)}`,
+      numero: numeroAleatorio,
     }),
   });
 
@@ -99,7 +109,17 @@ async function obterOuCriarContaDoUsuario(usuarioId) {
   }
 
   const conta = await response.json();
-  contasDatabase.push(conta);
+  const idx = contasDatabase.findIndex((c) => c.id === conta.id);
+  if (idx >= 0) {
+    contasDatabase[idx] = conta;
+  } else {
+    contasDatabase.push(conta);
+  }
+function obterContaDoUsuario(usuarioId) {
+  const conta = encontrarContaDoUsuario(usuarioId);
+  if (!conta) {
+    throw new Error("Conta bancária não encontrada para este usuário.");
+  }
   return conta;
 }
 
@@ -165,6 +185,14 @@ async function handleRegister() {
     });
 
     if (response.ok) {
+      const usuarioCriado = await response.json().catch(() => null);
+      if (usuarioCriado && usuarioCriado.id) {
+        try {
+          await obterOuCriarContaDoUsuario(usuarioCriado.id);
+        } catch (e) {
+          console.warn("Conta já criada ou erro ao criar conta:", e);
+        }
+      }
       showNotification("Conta criada! Faça login", "success");
       toggleAuthForm();
     } else {
@@ -198,6 +226,15 @@ async function handleLogin() {
       notificacoesInicializadas = false;
       notificacoesExibidas.clear();
       await carregarDadosPersistidos();
+      let conta = encontrarContaDoUsuario(usuario.id);
+      if (!conta) {
+        try {
+          await obterOuCriarContaDoUsuario(usuario.id);
+          await carregarDadosPersistidos();
+        } catch (e) {
+          console.warn("Erro ao assegurar conta no login:", e);
+        }
+      }
       localStorage.setItem("usuarioLogado", JSON.stringify(usuario));
 
       // Transição de tela
@@ -437,10 +474,12 @@ async function enviarPixProximo() {
 
   const usuarioDestino =
     usuariosDatabase.find(
-      (u) => u.email === chave.toLowerCase() || u.documento === chave,
-    ) ||
-    usuariosDatabase.find((u) =>
-      chavePixDatabase.find((c) => c.chave === chave && c.usuarioId === u.id),
+      (u) =>
+        u.email === chave.toLowerCase() ||
+        u.documento === chave ||
+        chavePixDatabase.find(
+          (c) => c.chave?.toLowerCase() === chave.toLowerCase() && c.usuarioId === u.id,
+        ),
     );
 
   if (!usuarioDestino) {
@@ -523,7 +562,7 @@ async function confirmarEnviarPix() {
       }
     }
 
-    const contaOrigem = await obterOuCriarContaDoUsuario(usuarioLogado.id);
+    const contaOrigem = obterContaDoUsuario(usuarioLogado.id);
     const response = await apiFetch(
       agendado ? "/api/pix/agendar" : "/api/pix/transferir",
       {
@@ -580,7 +619,7 @@ async function confirmarEnviarPix() {
     closeModal("enviarPixModal");
     await atualizarDashboard();
   } catch (error) {
-    showNotification("Erro ao processar transação", "error");
+    showNotification(error.message || "Erro ao processar transação", "error");
   }
 }
 
@@ -596,7 +635,7 @@ async function gerarChavePix() {
   if (!chave) return showNotification("Insira um valor", "error");
 
   try {
-    const conta = await obterOuCriarContaDoUsuario(usuarioLogado.id);
+    const conta = obterContaDoUsuario(usuarioLogado.id);
 
     const response = await apiFetch("/api/pix/chaves", {
       method: "POST",
@@ -618,36 +657,47 @@ async function gerarChavePix() {
       showNotification("Erro ao registrar chave", "error");
     }
   } catch (error) {
-    showNotification("Erro de conexão", "error");
+    showNotification(error.message || "Erro ao registrar chave", "error");
   }
 }
 
 function carregarMinhasChavesPix() {
+  const conta = encontrarContaDoUsuario(usuarioLogado?.id);
   const minhasChaves = chavePixDatabase.filter(
-    (c) => c.usuarioId === usuarioLogado.id,
+    (c) => c.usuarioId === usuarioLogado?.id || (conta && c.contaId === conta.id),
   );
   const container = document.getElementById("minhasChavesPix");
   const receberContainer = document.getElementById("receberPixChaves");
 
-  if (minhasChaves.length === 0) {
+  const chavesUnicas = [];
+  const valoresVistos = new Set();
+  for (const c of minhasChaves) {
+    const v = (c.chave || c.valor || "").trim();
+    if (v && !valoresVistos.has(v)) {
+      valoresVistos.add(v);
+      chavesUnicas.push(c);
+    }
+  }
+
+  if (chavesUnicas.length === 0) {
     container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🔑</div><div class="empty-state-text">Nenhuma chave cadastrada</div></div>`;
     receberContainer.innerHTML =
       '<div style="color: var(--text-light); text-align: center;">Nenhuma chave</div>';
   } else {
-    container.innerHTML = minhasChaves
+    container.innerHTML = chavesUnicas
       .map(
         (c) => `
             <div style="background: var(--bg-color); padding: 12px 16px; border-radius: var(--radius-sm); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
                 <div>
                     <div style="font-size: 11px; color: var(--text-light); text-transform: uppercase; font-weight: bold;">${c.tipo}</div>
-                                <strong style="color: var(--text-dark);">${c.chave}</strong>
+                    <strong style="color: var(--text-dark);">${c.chave}</strong>
                 </div>
                 <button onclick="removerChavePix('${c.chave}')" style="background: none; border: none; color: var(--danger-red); font-size: 16px;"><i class="fas fa-trash-alt"></i></button>
             </div>`,
       )
       .join("");
 
-    receberContainer.innerHTML = minhasChaves
+    receberContainer.innerHTML = chavesUnicas
       .map(
         (c) => `
             <div style="background: white; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); cursor: pointer;" onclick="navigator.clipboard.writeText('${c.chave}'); showNotification('Copiado!', 'success');">
@@ -883,14 +933,22 @@ function gerarRelatorio() {
 async function atualizarDashboard() {
   try {
     await carregarDadosPersistidos();
-    const conta = encontrarContaDoUsuario(usuarioLogado.id);
+    let conta = encontrarContaDoUsuario(usuarioLogado.id);
+    if (!conta) {
+      try {
+        conta = await obterOuCriarContaDoUsuario(usuarioLogado.id);
+        await carregarDadosPersistidos();
+        conta = encontrarContaDoUsuario(usuarioLogado.id) || conta;
+      } catch (e) {
+        console.warn("Erro ao obter ou criar conta na dashboard:", e);
+      }
+    }
 
     if (conta) {
-
       // Atualiza a UI
       document.getElementById("saldoDisplay").textContent =
-        `R$ ${conta.saldo.toFixed(2).replace(".", ",")}`;
-      document.getElementById("numeroContaDisplay").textContent = conta.numero;
+        `R$ ${(conta.saldo || 0).toFixed(2).replace(".", ",")}`;
+      document.getElementById("numeroContaDisplay").textContent = conta.numero || "-";
 
       carregarUltimasTransacoes();
       carregarMinhasChavesPix();
@@ -1004,12 +1062,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
       await carregarDadosPersistidos();
-      const conta = encontrarContaDoUsuario(usuarioLogado.id);
+      let conta = encontrarContaDoUsuario(usuarioLogado.id);
+      if (!conta) {
+        conta = await obterOuCriarContaDoUsuario(usuarioLogado.id);
+      }
       if (!conta) return;
 
       document.getElementById("saldoDisplay").textContent =
-        `R$ ${conta.saldo.toFixed(2).replace(".", ",")}`;
-      document.getElementById("numeroContaDisplay").textContent = conta.numero;
+        `R$ ${(conta.saldo || 0).toFixed(2).replace(".", ",")}`;
+      document.getElementById("numeroContaDisplay").textContent = conta.numero || "-";
       carregarUltimasTransacoes();
 
       if (document.getElementById("historyPage").classList.contains("active")) {

@@ -25,7 +25,7 @@ public class ChavePix {
     @Column(name = "tipo", nullable = false)
     private TipoChavePix tipo;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "conta_id")
     @JsonIgnore
     private ContaBancaria contaBancaria;

@@ -122,11 +122,17 @@ public class PixControl {
         repositorioDeChaves.salvar(chave);
         try {
             if (conta.getChavesPix() != null) {
-                conta.getChavesPix().add(chave);
+                boolean exists = conta.getChavesPix().stream()
+                        .anyMatch(k -> valor.equalsIgnoreCase(k.getValor()));
+                if (!exists) {
+                    conta.getChavesPix().add(chave);
+                }
             }
         } catch (Exception ignored) {
         }
-        conta.setChavePix(valor);
+        if (conta.getChavePix() == null || conta.getChavePix().isBlank()) {
+            conta.setChavePix(valor);
+        }
         repositorioDeContas.salvar(conta);
 
         return chave;
@@ -201,8 +207,12 @@ public class PixControl {
         }
         validarLimiteNoturno(valor);
 
-        ChavePix chave = repositorioDeChaves.buscarPorValor(chaveDestino);
+        ChavePix chave = repositorioDeChaves != null ? repositorioDeChaves.buscarPorValor(chaveDestino.trim()) : null;
         ContaBancaria contaDestino = chave != null ? chave.getContaBancaria() : null;
+
+        if (contaDestino == null && repositorioDeContas != null) {
+            contaDestino = repositorioDeContas.buscaPorChave(chaveDestino.trim());
+        }
 
         if (contaDestino == null) {
             throw new IllegalArgumentException("Conta de destino não encontrada para a chave fornecida.");
@@ -241,8 +251,11 @@ public class PixControl {
         validarContaAtiva(contaOrigem);
         validarLimiteNoturno(valor, dataAgendamento.toLocalTime());
 
-        ChavePix chave = repositorioDeChaves.buscarPorValor(chaveDestino);
+        ChavePix chave = repositorioDeChaves != null ? repositorioDeChaves.buscarPorValor(chaveDestino.trim()) : null;
         ContaBancaria contaDestino = chave != null ? chave.getContaBancaria() : null;
+        if (contaDestino == null && repositorioDeContas != null) {
+            contaDestino = repositorioDeContas.buscaPorChave(chaveDestino.trim());
+        }
         if (contaDestino == null) {
             throw new IllegalArgumentException("Conta de destino não encontrada para a chave fornecida.");
         }

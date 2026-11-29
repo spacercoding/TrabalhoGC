@@ -458,10 +458,15 @@ body {
 /* ===== BOTÕES DE AÇÃO (Estilo Fintech) ===== */
 .action-buttons {
     display: flex;
+    justify-content: space-between;
+    align-items: center;
     gap: 16px;
     margin-bottom: 32px;
+    padding: 8px 12px;
+    background: var(--surface-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
     overflow-x: auto;
-    padding-bottom: 8px;
 }
 
 .action-buttons::-webkit-scrollbar {
@@ -475,29 +480,39 @@ body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
+    justify-content: center;
+    flex: 1;
     min-width: 80px;
+    padding: 12px 8px;
+    border-radius: var(--radius-md);
+    gap: 10px;
     text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.btn-action:hover {
+    background: rgba(99, 102, 241, 0.05);
 }
 
 .btn-action-icon {
-    width: 64px;
-    height: 64px;
-    background: var(--surface-color);
+    width: 56px;
+    height: 56px;
+    background: #f1f4f9;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 24px;
+    font-size: 22px;
     color: var(--primary-color);
     box-shadow: var(--shadow-sm);
     transition: all 0.2s ease;
 }
 
 .btn-action:hover .btn-action-icon {
-    transform: translateY(-4px);
+    transform: translateY(-3px);
+    background: var(--primary-color);
+    color: #ffffff;
     box-shadow: var(--shadow-md);
-    color: var(--primary-dark);
 }
 
 .btn-action span {

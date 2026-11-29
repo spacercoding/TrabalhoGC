@@ -94,7 +94,16 @@ public class CorrelationAndMetricsFilter extends OncePerRequestFilter {
         }
     }
 
-    private String normalizeRoute(String uri) {
+    static String normalizeRoute(HttpServletRequest request) {
+        if (request == null) {
+            return "unknown";
+        }
+        Object bestPattern = request.getAttribute(
+                org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        if (bestPattern instanceof String pattern && !pattern.isBlank()) {
+            return pattern;
+        }
+        String uri = request.getRequestURI();
         if (uri == null) {
             return "unknown";
         }

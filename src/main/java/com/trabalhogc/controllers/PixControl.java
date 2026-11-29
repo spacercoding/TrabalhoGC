@@ -3,12 +3,14 @@ package com.trabalhogc.controllers;
 import com.trabalhogc.model.ChavePix;
 import com.trabalhogc.model.ContaBancaria;
 import com.trabalhogc.model.ReciboPix;
+import com.trabalhogc.model.StatusConta;
 import com.trabalhogc.model.StatusTransacao;
 import com.trabalhogc.model.TipoChavePix;
 import com.trabalhogc.model.TransacaoPix;
 import com.trabalhogc.reps.ChavePixRepository;
 import com.trabalhogc.reps.ContaBancariaRepository;
 import com.trabalhogc.reps.TransacaoPixRepository;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.Clock;
@@ -23,6 +25,9 @@ import org.slf4j.LoggerFactory;
 public class PixControl {
     private static final Logger logger = LoggerFactory.getLogger(PixControl.class);
     private static final double LIMITE_TRANSFERENCIA_NOTURNA = 2000.0;
+    private static final int LIMITE_TRANSACOES_ANTIFRAUDE = 3;
+    private static final double LIMITE_VALOR_ANTIFRAUDE = 2000.0;
+    private static final long JANELA_ANTIFRAUDE_SEGUNDOS = 60;
     private static final LocalTime INICIO_HORARIO_NOTURNO = LocalTime.of(21, 0);
     private static final LocalTime FIM_HORARIO_NOTURNO = LocalTime.of(6, 0);
     private ContaBancariaRepository repositorioDeContas;
@@ -190,6 +195,7 @@ public class PixControl {
         if (repositorioDeTransacoes == null) {
             throw new IllegalStateException("Repositório de transações não foi inicializado.");
         }
+        validarContaAtiva(contaOrigem);
         if (chaveDestino == null || chaveDestino.isBlank()) {
             throw new IllegalArgumentException("Chave de destino não pode ser nula ou vazia.");
         }
@@ -232,6 +238,7 @@ public class PixControl {
         if (repositorioDeTransacoes == null) {
             throw new IllegalStateException("Repositório de transações não foi inicializado.");
         }
+        validarContaAtiva(contaOrigem);
         validarLimiteNoturno(valor, dataAgendamento.toLocalTime());
 
         ChavePix chave = repositorioDeChaves.buscarPorValor(chaveDestino);
@@ -256,6 +263,7 @@ public class PixControl {
         if (repositorioDeTransacoes == null) {
             throw new IllegalStateException("Repositório de transações não foi inicializado.");
         }
+        validarContaAtiva(contaOrigem);
         validarLimiteNoturno(valor);
         TransacaoPix transacao = new TransacaoPix(contaOrigem, contaDestino, valor, latitude, longitude, cidade, estado);
         adicionarTransacaoAoHistorico(transacao);
@@ -286,14 +294,20 @@ public class PixControl {
         if (origem == null || destino == null || origem.getSaldo() < transacao.getValor()) {
             return false;
         }
+        if (origem.getStatus() == StatusConta.BLOQUEADA) {
+            return false;
+        }
 
+        LocalDateTime dataConclusao = LocalDateTime.now(clock);
         origem.debitar(transacao.getValor());
         destino.creditar(transacao.getValor());
         transacao.setStatus(StatusTransacao.CONCLUIDA);
+        transacao.setDataHora(dataConclusao);
 
         repositorioDeContas.salvar(origem);
         repositorioDeContas.salvar(destino);
         adicionarTransacaoAoHistorico(transacao);
+        aplicarRegraAntifraude(origem, dataConclusao);
 
         if (notificacaoControl != null) {
             notificacaoControl.notificarUsuarioSobreTransacao(origem.getUsuarioId(), transacao);
@@ -335,6 +349,44 @@ public class PixControl {
 
     private void validarLimiteNoturno(Double valor) {
         validarLimiteNoturno(valor, LocalTime.now(clock));
+    }
+
+    private void validarContaAtiva(ContaBancaria conta) {
+        if (conta != null && conta.getStatus() == StatusConta.BLOQUEADA) {
+            throw new IllegalStateException(
+                    "Conta bloqueada por segurança. Entre em contato com o suporte.");
+        }
+    }
+
+    private void aplicarRegraAntifraude(ContaBancaria contaOrigem, LocalDateTime dataConclusao) {
+        if (contaOrigem.getUsuarioId() == null) {
+            return;
+        }
+
+        LocalDateTime inicioJanela = dataConclusao.minusSeconds(JANELA_ANTIFRAUDE_SEGUNDOS);
+        List<TransacaoPix> transacoesRecentes = repositorioDeTransacoes
+                .buscarPorUsuario(contaOrigem.getUsuarioId())
+                .stream()
+                .filter(transacao -> transacao.getStatus() == StatusTransacao.CONCLUIDA)
+                .filter(transacao -> transacao.getOrigem() != null
+                        && contaOrigem.getUsuarioId().equals(transacao.getOrigem().getUsuarioId()))
+                .filter(transacao -> transacao.getDataHora() != null
+                        && !transacao.getDataHora().isBefore(inicioJanela)
+                        && !transacao.getDataHora().isAfter(dataConclusao))
+                .toList();
+
+        BigDecimal valorTotal = transacoesRecentes.stream()
+                .map(transacao -> BigDecimal.valueOf(transacao.getValor()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (transacoesRecentes.size() >= LIMITE_TRANSACOES_ANTIFRAUDE
+                && valorTotal.compareTo(BigDecimal.valueOf(LIMITE_VALOR_ANTIFRAUDE)) >= 0
+                && contaOrigem.getStatus() != StatusConta.BLOQUEADA) {
+            contaOrigem.setStatus(StatusConta.BLOQUEADA);
+            repositorioDeContas.salvar(contaOrigem);
+            if (notificacaoControl != null) {
+                notificacaoControl.notificarBloqueioPorFraude(contaOrigem.getUsuarioId());
+            }
+        }
     }
 
     private void validarLimiteNoturno(Double valor, LocalTime horario) {

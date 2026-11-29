@@ -5,6 +5,7 @@ let transacoesDatabase = [];
 let contasDatabase = [];
 let notificacoesInicializadas = false;
 let notificacoesExibidas = new Set();
+let notificationTimeout = null;
 
 const API_BASE_URL =
   window.location.port === "8080"
@@ -346,12 +347,22 @@ async function verificarNovasNotificacoes() {
         notificacoesInicializadas = true;
         return;
       }
-      notificacoes.forEach((item) => {
+      const novasNotificacoes = notificacoes.filter((item) => {
         const chave = `${item.dataHora}|${item.mensagem}`;
         if (notificacoesExibidas.has(chave)) return;
         notificacoesExibidas.add(chave);
-        showNotification(item.mensagem, "success", 5000);
+        return true;
       });
+      const alertaSeguranca = novasNotificacoes.find((item) =>
+        item.mensagem?.includes("bloqueada por segurança"),
+      );
+      if (alertaSeguranca) {
+        showNotification(alertaSeguranca.mensagem, "error", 8000);
+        return;
+      }
+      novasNotificacoes.forEach((item) =>
+        showNotification(item.mensagem, "success", 5000),
+      );
     } catch (error) {
       console.error("Erro ao consultar notificações:", error);
   }
@@ -967,7 +978,8 @@ function showNotification(message, type = "success", duration = 3000) {
   notif.className = `notification ${type}`;
   document.getElementById("notificationText").textContent = message;
   notif.classList.add("show");
-  setTimeout(() => notif.classList.remove("show"), duration);
+  clearTimeout(notificationTimeout);
+  notificationTimeout = setTimeout(() => notif.classList.remove("show"), duration);
 }
 
 document.addEventListener("DOMContentLoaded", () => {

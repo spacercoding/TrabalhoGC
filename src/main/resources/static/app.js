@@ -119,11 +119,9 @@ async function criarContaDoUsuario(usuarioId) {
 }
 
 async function obterOuCriarContaDoUsuario(usuarioId) {
-  const existente = encontrarContaDoUsuario(usuarioId);
-  if (existente) {
-    return existente;
-  }
-  return criarContaDoUsuario(usuarioId);
+  const contaExistente = encontrarContaDoUsuario(usuarioId);
+  if (contaExistente) return contaExistente;
+  return await criarContaDoUsuario(usuarioId);
 }
 
 function obterContaDoUsuario(usuarioId) {
@@ -277,6 +275,9 @@ async function handleLogout() {
     console.error("Não foi possível encerrar a sessão no servidor:", error);
   }
   usuarioLogado = null;
+  ultimoRelatorioDetalhado = null;
+  const relatorioEl = document.getElementById("relatorioResultado");
+  if (relatorioEl) relatorioEl.innerHTML = "";
   localStorage.removeItem("usuarioLogado");
   document.getElementById("authSection").style.display = "flex";
   document.getElementById("appContainer").classList.remove("active");
@@ -932,23 +933,355 @@ async function deletarConta() {
   handleLogout();
 }
 
-function gerarRelatorio() {
-  const c = encontrarContaDoUsuario(usuarioLogado.id);
-  if (!c) return showNotification("Conta bancária não encontrada", "error");
-  const ts = transacoesDatabase.filter(
-    (t) => t.contaOrigemId === c.id || t.contaDestinoId === c.id,
-  );
-  let enviado = 0,
-    recebido = 0;
-  ts.forEach((t) =>
-    t.tipo === "sent" ? (enviado += t.valor) : (recebido += t.valor),
-  );
+let ultimoRelatorioDetalhado = null;
 
-  document.getElementById("relatorioResultado").innerHTML = `
-        <div style="background: var(--bg-color); padding: 16px; border-radius: var(--radius-sm);">
-            <div style="margin-bottom: 8px;">Saídas: <strong style="color: var(--danger-red)">R$ ${enviado.toFixed(2)}</strong></div>
-            <div>Entradas: <strong style="color: var(--success-green)">R$ ${recebido.toFixed(2)}</strong></div>
-        </div>`;
+function formatarMoeda(valor) {
+  return (Number(valor) || 0).toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function escaparHtml(texto) {
+  const div = document.createElement("div");
+  div.textContent = texto == null ? "" : String(texto);
+  return div.innerHTML;
+}
+
+function formatarDataIsoInput(data) {
+  const ano = data.getFullYear();
+  const mes = String(data.getMonth() + 1).padStart(2, "0");
+  const dia = String(data.getDate()).padStart(2, "0");
+  return `${ano}-${mes}-${dia}`;
+}
+
+function selecionarPeriodoRelatorio(dias, botao) {
+  document.querySelectorAll(".relatorio-preset-btn").forEach((btn) => {
+    btn.classList.remove("active");
+  });
+  if (botao) botao.classList.add("active");
+
+  const inputInicio = document.getElementById("relatorioDataInicio");
+  const inputFim = document.getElementById("relatorioDataFim");
+
+  if (dias === null) {
+    inputInicio.value = "";
+    inputFim.value = "";
+  } else {
+    const hoje = new Date();
+    const inicio = new Date(hoje);
+    inicio.setDate(hoje.getDate() - dias);
+    inputInicio.value = formatarDataIsoInput(inicio);
+    inputFim.value = formatarDataIsoInput(hoje);
+  }
+
+  if (usuarioLogado) {
+    gerarRelatorio();
+  }
+}
+
+function montarResumoLocalFallback(conta, inicioStr, fimStr) {
+  const inicioDt = inicioStr ? new Date(`${inicioStr}T00:00:00`) : null;
+  const fimDt = fimStr ? new Date(`${fimStr}T23:59:59`) : null;
+
+  const itens = transacoesDatabase
+    .filter((t) => {
+      if (t.contaOrigemId !== conta.id && t.contaDestinoId !== conta.id) return false;
+      if (!inicioDt && !fimDt) return true;
+      if (!t.dataHora) return false;
+      const dt = new Date(t.dataHora);
+      if (inicioDt && dt < inicioDt) return false;
+      if (fimDt && dt > fimDt) return false;
+      return true;
+    })
+    .sort((a, b) => new Date(b.dataHora || 0) - new Date(a.dataHora || 0))
+    .map((t) => ({
+      id: t.id,
+      dataHora: t.dataHora,
+      tipo: t.tipo === "sent" ? "ENVIO" : "RECEBIMENTO",
+      valor: t.valor,
+      status: t.status || "CONCLUIDA",
+      origemNumero: t.origem?.numero || "N/D",
+      destinoNumero: t.destino?.numero || "N/D",
+      localizacao: t.localizacaoFormatada || (t.cidade ? `${t.cidade}, ${t.estado || ""}`.trim() : "Localização não informada"),
+      motivoEstorno: t.motivoEstorno || null,
+    }));
+
+  return { transacoes: itens, relatorioTexto: null };
+}
+
+async function gerarRelatorio() {
+  if (!usuarioLogado) return;
+  const conta = encontrarContaDoUsuario(usuarioLogado.id);
+  if (!conta) return showNotification("Conta bancária não encontrada", "error");
+
+  const inicioStr = document.getElementById("relatorioDataInicio").value;
+  const fimStr = document.getElementById("relatorioDataFim").value;
+  const filtroTipo = document.getElementById("relatorioFiltroTipo").value;
+  const filtroStatus = document.getElementById("relatorioFiltroStatus").value;
+
+  if (inicioStr && fimStr && inicioStr > fimStr) {
+    return showNotification("A data inicial não pode ser maior que a data final", "error");
+  }
+
+  const container = document.getElementById("relatorioResultado");
+  container.innerHTML = '<div class="empty-state-text">Gerando relatório detalhado...</div>';
+
+  let dadosApi = null;
+  try {
+    const params = new URLSearchParams();
+    if (inicioStr) params.set("inicio", `${inicioStr}T00:00:00`);
+    if (fimStr) params.set("fim", `${fimStr}T23:59:59`);
+    const query = params.toString() ? `?${params.toString()}` : "";
+    const response = await apiFetch(
+      `/api/relatorios/usuario/${encodeURIComponent(usuarioLogado.id)}/detalhado${query}`,
+    );
+    if (response.ok) {
+      dadosApi = await response.json();
+    }
+  } catch (error) {
+    console.warn("Erro ao consultar relatório detalhado na API, usando dados locais:", error);
+  }
+
+  const base = dadosApi || montarResumoLocalFallback(conta, inicioStr, fimStr);
+  const todasTransacoes = Array.isArray(base.transacoes) ? base.transacoes : [];
+
+  const transacoesFiltradas = todasTransacoes.filter((t) => {
+    if (filtroTipo && t.tipo !== filtroTipo) return false;
+    if (filtroStatus && t.status !== filtroStatus) return false;
+    return true;
+  });
+
+  let totalEnviado = 0;
+  let totalRecebido = 0;
+  let quantidadeEnviadas = 0;
+  let quantidadeRecebidas = 0;
+  let maiorTransacao = 0;
+  let concluidas = 0;
+  let pendentes = 0;
+  let canceladas = 0;
+  let estornadas = 0;
+
+  transacoesFiltradas.forEach((t) => {
+    const valor = Number(t.valor) || 0;
+    if (valor > maiorTransacao) maiorTransacao = valor;
+
+    if (t.status === "CONCLUIDA") {
+      concluidas++;
+      if (t.tipo === "ENVIO") {
+        totalEnviado += valor;
+        quantidadeEnviadas++;
+      } else if (t.tipo === "RECEBIMENTO") {
+        totalRecebido += valor;
+        quantidadeRecebidas++;
+      }
+    } else if (t.status === "PENDENTE") {
+      pendentes++;
+    } else if (t.status === "CANCELADA") {
+      canceladas++;
+    } else if (t.status === "ESTORNADA") {
+      estornadas++;
+    }
+  });
+
+  const saldoLiquido = totalRecebido - totalEnviado;
+  const ticketMedio = concluidas > 0 ? (totalEnviado + totalRecebido) / concluidas : 0;
+  const volumeTotal = totalEnviado + totalRecebido;
+  const percEntradas = volumeTotal > 0 ? Math.round((totalRecebido / volumeTotal) * 100) : 50;
+  const percSaidas = volumeTotal > 0 ? 100 - percEntradas : 50;
+
+  const labelPeriodo = inicioStr || fimStr
+    ? `${inicioStr ? inicioStr.split("-").reverse().join("/") : "Início"} até ${fimStr ? fimStr.split("-").reverse().join("/") : "Hoje"}`
+    : "Todo o histórico";
+
+  ultimoRelatorioDetalhado = {
+    labelPeriodo,
+    totalTransacoes: transacoesFiltradas.length,
+    totalEnviado,
+    totalRecebido,
+    saldoLiquido,
+    maiorTransacao,
+    ticketMedio,
+    concluidas,
+    pendentes,
+    canceladas,
+    estornadas,
+    transacoes: transacoesFiltradas,
+    relatorioTexto: !filtroTipo && !filtroStatus ? base.relatorioTexto : null,
+  };
+
+  const nomesStatus = {
+    CONCLUIDA: "Concluída",
+    PENDENTE: "Pendente",
+    CANCELADA: "Cancelada",
+    ESTORNADA: "Estornada",
+  };
+
+  const listaHtml = transacoesFiltradas.length === 0
+    ? '<div class="empty-state-text" style="padding: 16px 0; text-align: center;">Nenhuma movimentação encontrada para os filtros selecionados.</div>'
+    : transacoesFiltradas
+        .map((t) => {
+          const dataFormatada = t.dataHora
+            ? new Date(t.dataHora).toLocaleString("pt-BR")
+            : "N/D";
+          const isEnvio = t.tipo === "ENVIO";
+          const statusCls = (t.status || "concluida").toLowerCase();
+          const statusLabel = nomesStatus[t.status] || t.status || "N/D";
+          const sinal = isEnvio ? "-" : "+";
+          const valorCls = isEnvio ? "sent" : "received";
+          const tipoLabel = t.tipo === "PROPRIA"
+            ? "Entre contas próprias"
+            : isEnvio
+              ? `Envio · Destino ${escaparHtml(t.destinoNumero || "N/D")}`
+              : `Recebimento · Origem ${escaparHtml(t.origemNumero || "N/D")}`;
+          const locHtml = t.localizacao && t.localizacao !== "Localização não informada"
+            ? `<span class="relatorio-tx-loc"><i class="fas fa-map-marker-alt"></i> ${escaparHtml(t.localizacao)}</span>`
+            : "";
+
+          return `
+            <div class="relatorio-tx-row">
+              <div class="relatorio-tx-main">
+                <div class="relatorio-tx-title">${tipoLabel}</div>
+                <div class="relatorio-tx-meta">${dataFormatada} ${locHtml}</div>
+              </div>
+              <div class="relatorio-tx-right">
+                <strong class="transaction-amount ${valorCls}">${sinal} R$ ${formatarMoeda(t.valor)}</strong>
+                <span class="relatorio-status-pill status-${statusCls}">${statusLabel}</span>
+              </div>
+            </div>`;
+        })
+        .join("");
+
+  container.innerHTML = `
+    <div class="relatorio-detalhado-box">
+      <div class="relatorio-meta-bar">
+        <span><strong>Período:</strong> ${escaparHtml(labelPeriodo)}</span>
+        <span><strong>${transacoesFiltradas.length}</strong> transação(ões) encontrada(s)</span>
+      </div>
+
+      <div class="relatorio-kpi-grid">
+        <div class="relatorio-kpi-card">
+          <span class="relatorio-kpi-label">Entradas (Concluídas)</span>
+          <strong class="relatorio-kpi-value positive">+ R$ ${formatarMoeda(totalRecebido)}</strong>
+          <small>${quantidadeRecebidas} recebimento(s)</small>
+        </div>
+        <div class="relatorio-kpi-card">
+          <span class="relatorio-kpi-label">Saídas (Concluídas)</span>
+          <strong class="relatorio-kpi-value negative">- R$ ${formatarMoeda(totalEnviado)}</strong>
+          <small>${quantidadeEnviadas} envio(s)</small>
+        </div>
+        <div class="relatorio-kpi-card">
+          <span class="relatorio-kpi-label">Saldo Líquido</span>
+          <strong class="relatorio-kpi-value ${saldoLiquido >= 0 ? "positive" : "negative"}">${saldoLiquido >= 0 ? "+" : "-"} R$ ${formatarMoeda(Math.abs(saldoLiquido))}</strong>
+          <small>Resultado do período</small>
+        </div>
+        <div class="relatorio-kpi-card">
+          <span class="relatorio-kpi-label">Ticket Médio</span>
+          <strong class="relatorio-kpi-value">R$ ${formatarMoeda(ticketMedio)}</strong>
+          <small>Maior Pix: R$ ${formatarMoeda(maiorTransacao)}</small>
+        </div>
+      </div>
+
+      <div class="relatorio-balance-bar-wrap">
+        <div class="relatorio-balance-labels">
+          <span>Entradas (${volumeTotal > 0 ? percEntradas : 0}%)</span>
+          <span>Saídas (${volumeTotal > 0 ? percSaidas : 0}%)</span>
+        </div>
+        <div class="relatorio-balance-bar">
+          <div class="relatorio-bar-in" style="width: ${volumeTotal > 0 ? percEntradas : 50}%"></div>
+          <div class="relatorio-bar-out" style="width: ${volumeTotal > 0 ? percSaidas : 50}%"></div>
+        </div>
+      </div>
+
+      <div class="relatorio-status-summary">
+        <span class="relatorio-status-pill status-concluida">Concluídas: ${concluidas}</span>
+        <span class="relatorio-status-pill status-pendente">Pendentes: ${pendentes}</span>
+        <span class="relatorio-status-pill status-cancelada">Canceladas: ${canceladas}</span>
+        <span class="relatorio-status-pill status-estornada">Estornadas: ${estornadas}</span>
+      </div>
+
+      <div class="relatorio-tx-list">
+        ${listaHtml}
+      </div>
+
+      <div class="relatorio-export-actions">
+        <button type="button" class="btn-secondary-custom" onclick="baixarRelatorioTxt()">
+          <i class="fas fa-file-alt"></i> Baixar TXT
+        </button>
+        <button type="button" class="btn-secondary-custom" onclick="baixarRelatorioCsv()">
+          <i class="fas fa-file-csv"></i> Exportar CSV
+        </button>
+        <button type="button" class="btn-secondary-custom" onclick="copiarResumoRelatorio()">
+          <i class="far fa-copy"></i> Copiar Resumo
+        </button>
+      </div>
+    </div>`;
+}
+
+function construirTextoResumoAtual() {
+  if (!ultimoRelatorioDetalhado) return "";
+  if (ultimoRelatorioDetalhado.relatorioTexto) {
+    return ultimoRelatorioDetalhado.relatorioTexto;
+  }
+  const r = ultimoRelatorioDetalhado;
+  const linhas = [
+    "=== RELATÓRIO DETALHADO FINHUB ===",
+    `Período: ${r.labelPeriodo}`,
+    `Total de transações: ${r.totalTransacoes}`,
+    `Entradas concluídas: R$ ${formatarMoeda(r.totalRecebido)}`,
+    `Saídas concluídas: R$ ${formatarMoeda(r.totalEnviado)}`,
+    `Saldo líquido: R$ ${formatarMoeda(r.saldoLiquido)}`,
+    `Ticket médio: R$ ${formatarMoeda(r.ticketMedio)} | Maior movimentação: R$ ${formatarMoeda(r.maiorTransacao)}`,
+    `Status: ${r.concluidas} concluída(s), ${r.pendentes} pendente(s), ${r.canceladas} cancelada(s), ${r.estornadas} estornada(s)`,
+    "-----------------------------------",
+  ];
+  r.transacoes.forEach((t) => {
+    const dt = t.dataHora ? new Date(t.dataHora).toLocaleString("pt-BR") : "N/D";
+    linhas.push(`${dt} | ${t.tipo} | R$ ${formatarMoeda(t.valor)} | ${t.status} | ${t.localizacao || "N/D"}`);
+  });
+  return linhas.join("\n");
+}
+
+function baixarArquivoTexto(nomeArquivo, conteudo, mimeType) {
+  const blob = new Blob([conteudo], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = nomeArquivo;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function baixarRelatorioTxt() {
+  if (!ultimoRelatorioDetalhado) return;
+  baixarArquivoTexto("relatorio-finhub.txt", construirTextoResumoAtual(), "text/plain;charset=utf-8");
+  showNotification("Relatório TXT baixado!", "success");
+}
+
+function baixarRelatorioCsv() {
+  if (!ultimoRelatorioDetalhado) return;
+  const cabecalho = "Data/Hora;Tipo;Valor;Status;Conta Origem;Conta Destino;Localizacao";
+  const linhas = ultimoRelatorioDetalhado.transacoes.map((t) => {
+    const dt = t.dataHora ? new Date(t.dataHora).toLocaleString("pt-BR") : "N/D";
+    const val = (Number(t.valor) || 0).toFixed(2).replace(".", ",");
+    const loc = (t.localizacao || "").replace(/;/g, ",");
+    return `${dt};${t.tipo};${val};${t.status};${t.origemNumero || ""};${t.destinoNumero || ""};${loc}`;
+  });
+  const csv = "\uFEFF" + [cabecalho, ...linhas].join("\n");
+  baixarArquivoTexto("relatorio-finhub.csv", csv, "text/csv;charset=utf-8");
+  showNotification("Relatório CSV exportado!", "success");
+}
+
+async function copiarResumoRelatorio() {
+  if (!ultimoRelatorioDetalhado) return;
+  try {
+    await navigator.clipboard.writeText(construirTextoResumoAtual());
+    showNotification("Resumo copiado para a área de transferência!", "success");
+  } catch (error) {
+    showNotification("Não foi possível copiar o resumo", "error");
+  }
 }
 
 async function atualizarDashboard() {

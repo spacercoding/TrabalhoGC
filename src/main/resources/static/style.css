@@ -220,7 +220,10 @@ body {
 }
 
 .profile-logout-button {
-    margin-top: 12px;
+    width: 100%;
+    justify-content: center;
+    padding: 14px 24px;
+    font-size: 15px;
 }
 
 /* ===== CONTEÚDO PRINCIPAL ===== */
@@ -894,8 +897,8 @@ body {
     font-size: 12px;
 }
 
-#historyPage .activity-history-list + .empty-state-text {
-    #activitiesPage .activity-history-list + .empty-state-text {
+#historyPage .activity-history-list + .empty-state-text,
+#activitiesPage .activity-history-list + .empty-state-text {
     text-align: center;
 }
 
@@ -903,4 +906,240 @@ body {
     width: auto;
     padding: 8px 12px;
     font-size: 13px;
+}
+
+/* ===== RELATÓRIOS DETALHADOS ===== */
+.relatorio-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.relatorio-presets {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.relatorio-preset-btn {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-color);
+    color: var(--text-light);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.relatorio-preset-btn:hover,
+.relatorio-preset-btn.active {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: white;
+}
+
+.relatorio-filters-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.relatorio-detalhado-box {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 20px;
+}
+
+.relatorio-meta-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-light);
+}
+
+.relatorio-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.relatorio-kpi-card {
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.relatorio-kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-light);
+}
+
+.relatorio-kpi-value {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-dark);
+}
+
+.relatorio-kpi-value.positive {
+    color: var(--success-green);
+}
+
+.relatorio-kpi-value.negative {
+    color: var(--danger-red);
+}
+
+.relatorio-kpi-card small {
+    font-size: 11px;
+    color: var(--text-light);
+}
+
+.relatorio-balance-bar-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.relatorio-balance-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-light);
+}
+
+.relatorio-balance-bar {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--border-color);
+    overflow: hidden;
+    display: flex;
+}
+
+.relatorio-bar-in {
+    background: var(--success-green);
+    height: 100%;
+    transition: width 0.3s ease;
+}
+
+.relatorio-bar-out {
+    background: var(--danger-red);
+    height: 100%;
+    transition: width 0.3s ease;
+}
+
+.relatorio-status-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.relatorio-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.relatorio-status-pill.status-concluida {
+    background: #ecfdf5;
+    color: #047857;
+}
+
+.relatorio-status-pill.status-pendente {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.relatorio-status-pill.status-cancelada {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.relatorio-status-pill.status-estornada {
+    background: #eef2ff;
+    color: var(--primary-dark);
+}
+
+.relatorio-tx-list {
+    max-height: 280px;
+    overflow-y: auto;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 0 14px;
+    background: var(--surface-color);
+}
+
+.relatorio-tx-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.relatorio-tx-row:last-child {
+    border-bottom: none;
+}
+
+.relatorio-tx-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+.relatorio-tx-meta {
+    font-size: 12px;
+    color: var(--text-light);
+    margin-top: 2px;
+}
+
+.relatorio-tx-loc {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+    color: var(--primary-color);
+}
+
+.relatorio-tx-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.relatorio-export-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+@media (max-width: 768px) {
+    .relatorio-filters-grid,
+    .relatorio-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .relatorio-export-actions {
+        grid-template-columns: 1fr;
+    }
 }

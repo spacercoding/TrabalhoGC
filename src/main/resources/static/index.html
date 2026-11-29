@@ -11,7 +11,7 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <!-- Arquivo CSS Externo -->
-    <link rel="stylesheet" href="style.css?v=20261113-pix-agendado-v2">
+    <link rel="stylesheet" href="style.css?v=20261129-relatorio-v1">
 </head>
 <body>
 
@@ -293,30 +293,53 @@
                         </div>
                         <div class="card-body-custom">
                             <button class="btn-secondary-custom mb-3" onclick="openModal('alterarSenhaModal')"><i class="fas fa-lock"></i> Alterar senha </button>
-                            <button class="btn-danger-custom" onclick="if(confirm('Tem certeza que deseja encerrar sua conta FinHub? Esta ação é irreversível.')) { deletarConta(); }"><i class="fas fa-user-times"></i> Encerrar conta</button>
-                            
+                            <button class="btn-danger-custom mb-3" onclick="if(confirm('Tem certeza que deseja encerrar sua conta FinHub? Esta ação é irreversível.')) { deletarConta(); }"><i class="fas fa-user-times"></i> Encerrar conta</button>
+                            <button class="logout-btn profile-logout-button" type="button" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> Sair da conta</button>
                         </div>
                     </div>
-                    
+                </div>
+
+                <div class="col-12">
                     <div class="card-custom">
-                        <div class="card-header-custom">
-                            <h4 class="section-title" style="margin: 0;">Relatórios</h4>
+                        <div class="card-header-custom relatorio-card-header">
+                            <h4 class="section-title" style="margin: 0;">Relatórios Detalhados</h4>
+                            <div class="relatorio-presets" role="group" aria-label="Atalhos de período">
+                                <button type="button" class="relatorio-preset-btn" onclick="selecionarPeriodoRelatorio(0, this)">Hoje</button>
+                                <button type="button" class="relatorio-preset-btn" onclick="selecionarPeriodoRelatorio(7, this)">7 dias</button>
+                                <button type="button" class="relatorio-preset-btn" onclick="selecionarPeriodoRelatorio(30, this)">30 dias</button>
+                                <button type="button" class="relatorio-preset-btn active" onclick="selecionarPeriodoRelatorio(null, this)">Tudo</button>
+                            </div>
                         </div>
                         <div class="card-body-custom">
-                            <div class="form-group-custom">
-                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                                    <div>
-                                        <label class="form-label">Início</label>
-                                        <input type="date" id="relatorioDataInicio" class="form-input">
-                                    </div>
-                                    <div>
-                                        <label class="form-label">Fim</label>
-                                        <input type="date" id="relatorioDataFim" class="form-input">
-                                    </div>
+                            <div class="relatorio-filters-grid">
+                                <div>
+                                    <label class="form-label" for="relatorioDataInicio">Início</label>
+                                    <input type="date" id="relatorioDataInicio" class="form-input">
+                                </div>
+                                <div>
+                                    <label class="form-label" for="relatorioDataFim">Fim</label>
+                                    <input type="date" id="relatorioDataFim" class="form-input">
+                                </div>
+                                <div>
+                                    <label class="form-label" for="relatorioFiltroTipo">Tipo</label>
+                                    <select id="relatorioFiltroTipo" class="form-input">
+                                        <option value="">Todos</option>
+                                        <option value="RECEBIMENTO">Entradas</option>
+                                        <option value="ENVIO">Saídas</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label" for="relatorioFiltroStatus">Status</label>
+                                    <select id="relatorioFiltroStatus" class="form-input">
+                                        <option value="">Todos</option>
+                                        <option value="CONCLUIDA">Concluídas</option>
+                                        <option value="PENDENTE">Pendentes</option>
+                                        <option value="CANCELADA">Canceladas</option>
+                                        <option value="ESTORNADA">Estornadas</option>
+                                    </select>
                                 </div>
                             </div>
-                            <button class="btn-primary-custom" onclick="gerarRelatorio()">Gerar Resumo</button>
-                            <button class="logout-btn profile-logout-button" type="button" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
+                            <button class="btn-primary-custom" onclick="gerarRelatorio()">Gerar Relatório Detalhado</button>
                             <div id="relatorioResultado" style="margin-top: 20px;"></div>
                         </div>
                     </div>
@@ -503,6 +526,6 @@
 </div>
 
 <!-- Arquivo JavaScript Externo -->
-<script src="app.js?v=20261128-login-handler-fix-v1"></script>
+<script src="app.js?v=20261129-relatorio-v1"></script>
 </body>
 </html>

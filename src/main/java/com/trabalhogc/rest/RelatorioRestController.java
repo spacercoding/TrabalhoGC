@@ -35,15 +35,25 @@ public class RelatorioRestController {
         }
     }
 
+    @GetMapping("/usuario/{usuarioId}/detalhado")
+    public ResponseEntity<?> gerarDetalhadoPorUsuario(
+            @PathVariable UUID usuarioId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fim) {
+        try {
+            Map<String, Object> resumo = relatorioControl.gerarResumoDetalhadoPorUsuario(usuarioId, inicio, fim);
+            return ResponseEntity.ok(resumo);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+        }
+    }
+
     @GetMapping("/periodo")
     public ResponseEntity<?> gerarPorPeriodo(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime inicio,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fim) {
         try {
             String relatorio = relatorioControl.gerarRelatorioPorPeriodo(inicio, fim);
-            if (relatorio == null) {
-                return ResponseEntity.badRequest().body(Map.of("erro", "Funcionalidade pendente de implementação pelo colega (Gerar Relatório por Período)"));
-            }
             return ResponseEntity.ok(Map.of("relatorio", relatorio));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));

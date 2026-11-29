@@ -114,6 +114,17 @@ async function criarContaDoUsuario(usuarioId) {
   } else {
     contasDatabase.push(conta);
   }
+  return conta;
+}
+
+async function obterOuCriarContaDoUsuario(usuarioId) {
+  const existente = encontrarContaDoUsuario(usuarioId);
+  if (existente) {
+    return existente;
+  }
+  return criarContaDoUsuario(usuarioId);
+}
+
 function obterContaDoUsuario(usuarioId) {
   const conta = encontrarContaDoUsuario(usuarioId);
   if (!conta) {

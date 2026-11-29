@@ -25,6 +25,8 @@ import com.trabalhogc.reps.jpa.TransacaoPixJpaRepository;
 import com.trabalhogc.reps.jpa.TransacaoPixRepositoryJpaImpl;
 import com.trabalhogc.reps.jpa.UsuarioJpaRepository;
 import com.trabalhogc.reps.jpa.UsuarioRepositoryJpaImpl;
+import io.micrometer.core.instrument.Counter;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
@@ -82,16 +84,20 @@ public class AppConfig {
     }
 
     @Bean
-    public ContaBancariaControl contaBancariaControl(ContaBancariaRepository contaRepository, UsuarioRepository usuarioRepository) {
+    public ContaBancariaControl contaBancariaControl(ContaBancariaRepository contaRepository,
+            UsuarioRepository usuarioRepository) {
         return new ContaBancariaControl(contaRepository, usuarioRepository);
     }
 
     @Bean
-    public PixControl pixControl(ContaBancariaRepository contaRepository, 
-                              ChavePixRepository chaveRepository, 
-                              TransacaoPixRepository transacaoRepository, 
-                              NotificacaoControl notificacaoControl) {
-        return new PixControl(contaRepository, chaveRepository, transacaoRepository, notificacaoControl);
+    public PixControl pixControl(ContaBancariaRepository contaRepository,
+            ChavePixRepository chaveRepository,
+            TransacaoPixRepository transacaoRepository,
+            NotificacaoControl notificacaoControl,
+            ObjectProvider<Counter> pixAmountCounterProvider) {
+        PixControl control = new PixControl(contaRepository, chaveRepository, transacaoRepository, notificacaoControl);
+        control.setPixAmountCounter(pixAmountCounterProvider.getIfAvailable());
+        return control;
     }
 
     @Bean

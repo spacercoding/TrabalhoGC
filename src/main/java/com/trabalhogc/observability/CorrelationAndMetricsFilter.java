@@ -80,11 +80,21 @@ public class CorrelationAndMetricsFilter extends OncePerRequestFilter {
             fields.put("route", route);
             fields.put("status_code", status);
             fields.put("duration_seconds", elapsed / 1_000_000_000.0);
-            LOG.info(StructuredLog.asJson(fields));
+            String jsonLog = StructuredLog.asJson(fields);
+            if (status >= 500) {
+                LOG.error(jsonLog);
+            } else {
+                LOG.info(jsonLog);
+            }
         }
     }
 
     private String normalizeRoute(String uri) {
-        return uri == null ? "unknown" : uri;
+        if (uri == null) {
+            return "unknown";
+        }
+        return uri.replaceAll(
+                "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+                "{id}");
     }
 }

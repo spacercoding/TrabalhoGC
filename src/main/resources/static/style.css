@@ -280,24 +280,20 @@ body {
 }
 
 .pix-key-manager {
-    margin-top: 20px;
-    padding: 20px;
+    margin-top: 16px;
+    padding: 18px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
     background: var(--surface-color);
 }
 
 .pix-key-manager-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
 }
 
 .pix-key-manager .section-title {
     margin: 0;
-    font-size: 17px;
+    font-size: 16px;
 }
 
 .pix-key-helper {
@@ -306,18 +302,93 @@ body {
     font-size: 13px;
 }
 
-.pix-key-preview {
-    padding: 20px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-color);
-}
-
 .pix-key-list {
     display: grid;
     gap: 8px;
+    margin-bottom: 14px;
+}
+
+.pix-key-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-color);
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pix-key-item:hover {
+    border-color: var(--primary-color);
+}
+
+.pix-key-item.selected {
+    border-color: var(--primary-color);
+    background: rgba(130, 10, 209, 0.08);
+    box-shadow: 0 0 0 2px rgba(130, 10, 209, 0.15);
+}
+
+.pix-key-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.pix-key-type {
+    font-size: 11px;
+    color: var(--text-light);
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 2px;
+}
+
+.pix-key-value {
+    display: block;
+    color: var(--text-dark);
+    font-size: 14px;
+    word-break: break-all;
+}
+
+.pix-key-item.selected .pix-key-value {
+    color: var(--primary-color);
+}
+
+.pix-key-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.pix-key-action-btn {
+    background: none;
+    border: none;
+    padding: 6px 8px;
+    border-radius: 6px;
+    color: var(--text-light);
+    cursor: pointer;
+    font-size: 15px;
+    transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.pix-key-action-btn:hover {
+    color: var(--primary-color);
+    background: rgba(130, 10, 209, 0.1);
+}
+
+.pix-key-delete-btn {
+    color: var(--danger-red);
+}
+
+.pix-key-delete-btn:hover {
+    color: var(--danger-red);
+    background: rgba(220, 53, 69, 0.1);
 }
 
 .pix-key-add-button {
+    width: 100%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -701,9 +772,7 @@ body {
     .saldo-card { padding: 24px; border-radius: 20px; }
     .saldo-valor { font-size: 32px; }
     .modal-footer { flex-direction: column; }
-    .pix-key-manager-header { align-items: stretch; flex-direction: column; }
-    .pix-key-add-button { width: 100%; }
-    .pix-key-manager, .pix-key-preview { padding: 16px; }
+    .pix-key-manager { padding: 14px; }
     
     /* Bottom Navigation Bar */
     .bottom-nav {

@@ -11,12 +11,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerMapping;
 
 import java.io.IOException;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.concurrent.TimeUnit;
 
 /** Adiciona correlation ID e registra contador, latência e logs para cada requisição. */
@@ -26,6 +28,9 @@ public class CorrelationAndMetricsFilter extends OncePerRequestFilter {
 
     private static final Logger LOG = LoggerFactory.getLogger(CorrelationAndMetricsFilter.class);
     private static final String CORRELATION_HEADER = "X-Correlation-ID";
+    private static final Pattern UUID_SEGMENT =
+            Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
+    private static final Pattern NUMERIC_SEGMENT = Pattern.compile("\\d+");
 
     private final MeterRegistry registry;
     public CorrelationAndMetricsFilter(MeterRegistry registry) {
@@ -54,7 +59,7 @@ public class CorrelationAndMetricsFilter extends OncePerRequestFilter {
             status = response.getStatus();
         } finally {
             long elapsed = System.nanoTime() - start;
-            String route = normalizeRoute(request.getRequestURI());
+            String route = normalizeRoute(request);
 
             Counter.builder("http_requests_total")
                     .tags("method", request.getMethod(),

@@ -34,6 +34,14 @@ public class NotificacaoControl {
         }
     }
 
+    public void notificarBloqueioPorFraude(UUID usuarioId) {
+        if (notificacaoBoundary != null) {
+            notificacaoBoundary.exibirNotificacaoApp(
+                    "Sua conta foi bloqueada por segurança após a identificação de transações suspeitas. Entre em contato com o suporte",
+                    usuarioId);
+        }
+    }
+
     private boolean pertenceAoUsuario(ContaBancaria conta, UUID usuarioId) {
         return conta != null && usuarioId != null && usuarioId.equals(conta.getUsuarioId());
     }

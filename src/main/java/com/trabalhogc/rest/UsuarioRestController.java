@@ -130,12 +130,10 @@ public class UsuarioRestController {
     public ResponseEntity<?> remover(@PathVariable UUID id) {
         try {
             boolean removido = usuarioControl.removerUsuario(id);
-            if (removido) {
-                registrarAtividade(id, "CONTA_ENCERRADA", "Conta encerrada pelo usuário.");
-            }
             return ResponseEntity.ok(Map.of("sucesso", removido));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
+            String msg = e.getMessage() != null ? e.getMessage() : "Erro ao excluir conta";
+            return ResponseEntity.badRequest().body(Map.of("erro", msg));
         }
     }
 

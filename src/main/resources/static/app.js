@@ -460,22 +460,6 @@ function atualizarTipoAgendamento() {
   }
 }
 
-function validarChavePix() {
-  const chave = document.getElementById("pixChaveDestino").value.trim();
-  if (!chave) return showNotification("Insira uma chave Pix", "error");
-
-  const usuarioDestino = usuariosDatabase.find(
-    (u) =>
-      u.email === chave.toLowerCase() ||
-      u.documento === chave ||
-      chavePixDatabase.find((c) => c.chave === chave && c.usuarioId === u.id),
-  );
-  if (!usuarioDestino)
-    return showNotification("Chave Pix não encontrada", "error");
-
-  showNotification(`Destinatário: ${nomeDoUsuario(usuarioDestino)}`, "success");
-}
-
 async function enviarPixProximo() {
   await carregarDadosPersistidos();
   const chave = document.getElementById("enviarPixChave").value.trim();
@@ -486,15 +470,12 @@ async function enviarPixProximo() {
     return;
   }
 
-  const usuarioDestino =
-    usuariosDatabase.find(
-      (u) =>
-        u.email === chave.toLowerCase() ||
-        u.documento === chave ||
-        chavePixDatabase.find(
-          (c) => c.chave?.toLowerCase() === chave.toLowerCase() && c.usuarioId === u.id,
-        ),
-    );
+  const chaveEncontrada = chavePixDatabase.find(
+    (c) => c.chave?.toLowerCase() === chave.toLowerCase(),
+  );
+  const usuarioDestino = chaveEncontrada
+    ? usuariosDatabase.find((u) => u.id === chaveEncontrada.usuarioId)
+    : null;
 
   if (!usuarioDestino) {
     errorElem.textContent = "Chave Pix não encontrada";
@@ -740,10 +721,12 @@ async function removerChavePix(valor) {
       method: "DELETE",
     });
     if (response.ok) {
+      showNotification("Chave removida com sucesso!", "success");
       await carregarDadosPersistidos();
       carregarMinhasChavesPix();
     } else {
-      showNotification("Erro ao remover chave", "error");
+      const erro = await response.json().catch(() => ({}));
+      showNotification(erro.erro || "Erro ao remover chave", "error");
     }
   }
 }

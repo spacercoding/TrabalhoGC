@@ -75,10 +75,18 @@ public class PixRestController {
     @DeleteMapping("/chaves/{valor}")
     public ResponseEntity<?> removerChave(@PathVariable String valor) {
         try {
-            if (chaveRepository.buscarPorValor(valor) == null) {
+            String chaveLimpa = valor != null ? valor.trim() : "";
+            ChavePix chave = chaveRepository.buscarPorValor(chaveLimpa);
+            boolean existeNaConta = contaRepository.buscaPorChave(chaveLimpa) != null;
+
+            if (chave == null && !existeNaConta) {
                 return ResponseEntity.notFound().build();
             }
-            chaveRepository.deletarPorValor(valor);
+
+            if (chave != null) {
+                chaveRepository.deletarPorValor(chaveLimpa);
+            }
+            contaRepository.limparChavePix(chaveLimpa);
             return ResponseEntity.ok(Map.of("sucesso", true));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));

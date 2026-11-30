@@ -74,7 +74,6 @@
         </a>
         <ul class="nav-menu">
             <li><a class="nav-link active" onclick="navigateTo('home')"><i class="fas fa-home"></i> Início</a></li>
-            <li><a class="nav-link" onclick="navigateTo('pix')"><i class="fab fa-pix"></i> Área Pix</a></li>
             <li><a class="nav-link" onclick="navigateTo('history')"><i class="fas fa-list-ul"></i> Extrato</a></li>
             <li><a class="nav-link" onclick="navigateTo('activities')"><i class="fas fa-clock-rotate-left"></i> Atividades</a></li>
         </ul>
@@ -89,10 +88,6 @@
         <a class="bottom-nav-item active" onclick="navigateTo('home')">
             <i class="fas fa-home"></i>
             <span>Início</span>
-        </a>
-        <a class="bottom-nav-item" onclick="navigateTo('pix')">
-            <i class="fab fa-pix"></i>
-            <span>Pix</span>
         </a>
         <a class="bottom-nav-item" onclick="navigateTo('history')">
             <i class="fas fa-list-ul"></i>
@@ -173,32 +168,6 @@
                 <div style="padding: 16px 24px; text-align: center; border-top: 1px solid var(--border-color);">
                     <a href="#" onclick="navigateTo('history')" style="color: var(--primary-color); font-weight: 600; text-decoration: none; font-size: 14px;">Ver extrato completo</a>
                 </div>
-            </div>
-        </div>
-
-        <!-- ===== PÁGINA PIX ===== -->
-        <div id="pixPage" class="page">
-            <h2 class="user-greeting">Área Pix</h2>
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="card-custom">
-                        <div class="card-header-custom">
-                            <h4 class="section-title" style="margin: 0;"><i class="fab fa-pix" style="color: var(--success-green);"></i> Enviar Pix</h4>
-                        </div>
-                        <div class="card-body-custom">
-                            <div class="form-group-custom">
-                                <label class="form-label">Qual a chave Pix?</label>
-                                <input type="text" id="pixChaveDestino" class="form-input" placeholder="CPF, E-mail, Celular ou Aleatória">
-                                <div class="form-error" id="pixChaveError"></div>
-                            </div>
-                            <button class="btn-primary-custom" onclick="validarChavePix()">Avançar</button>
-                            <button class="btn-secondary-custom" type="button" style="margin-top: 12px;" onclick="abrirModalPixAgendado()">
-                                <i class="fas fa-calendar-check"></i> Realizar Pix Agendado
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
             </div>
         </div>
 
@@ -410,10 +379,7 @@
             <button class="modal-close" onclick="closeModal('receberPixModal')"><i class="fas fa-times"></i></button>
         </div>
         <div class="modal-body">
-            <div class="form-group-custom">
-                <label class="form-label">Valor da cobrança (opcional)</label>
-                <input type="number" id="receberPixValor" class="form-input" placeholder="R$ 0,00" min="0.01" step="0.01">
-            </div>
+
             <section class="pix-key-manager" aria-label="Gerenciamento de chaves Pix">
                 <div class="pix-key-manager-header">
                     <h4 class="section-title">Minhas chaves Pix</h4>

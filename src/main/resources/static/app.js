@@ -460,22 +460,6 @@ function atualizarTipoAgendamento() {
   }
 }
 
-function validarChavePix() {
-  const chave = document.getElementById("pixChaveDestino").value.trim();
-  if (!chave) return showNotification("Insira uma chave Pix", "error");
-
-  const usuarioDestino = usuariosDatabase.find(
-    (u) =>
-      u.email === chave.toLowerCase() ||
-      u.documento === chave ||
-      chavePixDatabase.find((c) => c.chave === chave && c.usuarioId === u.id),
-  );
-  if (!usuarioDestino)
-    return showNotification("Chave Pix não encontrada", "error");
-
-  showNotification(`Destinatário: ${nomeDoUsuario(usuarioDestino)}`, "success");
-}
-
 async function enviarPixProximo() {
   await carregarDadosPersistidos();
   const chave = document.getElementById("enviarPixChave").value.trim();

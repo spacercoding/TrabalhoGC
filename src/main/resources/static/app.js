@@ -724,10 +724,12 @@ async function removerChavePix(valor) {
       method: "DELETE",
     });
     if (response.ok) {
+      showNotification("Chave removida com sucesso!", "success");
       await carregarDadosPersistidos();
       carregarMinhasChavesPix();
     } else {
-      showNotification("Erro ao remover chave", "error");
+      const erro = await response.json().catch(() => ({}));
+      showNotification(erro.erro || "Erro ao remover chave", "error");
     }
   }
 }

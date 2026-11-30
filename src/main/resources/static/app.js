@@ -8,9 +8,11 @@ let notificacoesExibidas = new Set();
 let notificationTimeout = null;
 
 const API_BASE_URL =
-  window.location.port === "8080"
-    ? ""
-    : `${window.location.protocol}//${window.location.hostname}:8080`;
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") &&
+  window.location.port &&
+  window.location.port !== "8080"
+    ? `http://${window.location.hostname}:8080`
+    : "";
 
 function apiFetch(path, options) {
   return fetch(`${API_BASE_URL}${path}`, options);

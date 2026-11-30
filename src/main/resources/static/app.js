@@ -470,15 +470,12 @@ async function enviarPixProximo() {
     return;
   }
 
-  const usuarioDestino =
-    usuariosDatabase.find(
-      (u) =>
-        u.email === chave.toLowerCase() ||
-        u.documento === chave ||
-        chavePixDatabase.find(
-          (c) => c.chave?.toLowerCase() === chave.toLowerCase() && c.usuarioId === u.id,
-        ),
-    );
+  const chaveEncontrada = chavePixDatabase.find(
+    (c) => c.chave?.toLowerCase() === chave.toLowerCase(),
+  );
+  const usuarioDestino = chaveEncontrada
+    ? usuariosDatabase.find((u) => u.id === chaveEncontrada.usuarioId)
+    : null;
 
   if (!usuarioDestino) {
     errorElem.textContent = "Chave Pix não encontrada";

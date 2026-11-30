@@ -2,6 +2,7 @@ package com.trabalhogc.reps.jpa;
 
 import com.trabalhogc.model.ContaBancaria;
 import com.trabalhogc.reps.ContaBancariaRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -53,5 +54,13 @@ public class ContaBancariaRepositoryJpaImpl implements ContaBancariaRepository {
             return contas.get(0);
         }
         return jpaRepository.findByChavePix(chaveLimpa).orElse(null);
+    }
+
+    @Override
+    @Transactional
+    public void limparChavePix(String valor) {
+        if (valor != null && !valor.isBlank()) {
+            jpaRepository.limparChavePixPorValor(valor.trim());
+        }
     }
 }

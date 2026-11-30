@@ -3,6 +3,7 @@ package com.trabalhogc.reps.jpa;
 import com.trabalhogc.model.ChavePix;
 import com.trabalhogc.model.ReciboPix;
 import com.trabalhogc.reps.ChavePixRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -33,9 +34,10 @@ public class ChavePixRepositoryJpaImpl implements ChavePixRepository {
     }
 
     @Override
+    @Transactional
     public void deletarPorValor(String valor) {
         if (valor != null) {
-            jpaRepository.deleteById(valor);
+            jpaRepository.deletarDiretoPorValor(valor.trim());
         }
     }
 

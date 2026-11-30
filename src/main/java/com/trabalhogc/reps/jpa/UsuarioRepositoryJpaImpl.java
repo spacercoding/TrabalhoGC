@@ -2,6 +2,7 @@ package com.trabalhogc.reps.jpa;
 
 import com.trabalhogc.model.Usuario;
 import com.trabalhogc.reps.UsuarioRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -48,8 +49,14 @@ public class UsuarioRepositoryJpaImpl implements UsuarioRepository {
     }
 
     @Override
+    @Transactional
     public void deletar(UUID id) {
         buscarPorId(id);
+        jpaRepository.deletarTransacoesPorUsuarioId(id);
+        jpaRepository.deletarChavesPixPorUsuarioId(id);
+        jpaRepository.deletarContatosPorUsuarioId(id);
+        jpaRepository.deletarHistoricoPorUsuarioId(id);
+        jpaRepository.deletarContasPorUsuarioId(id);
         jpaRepository.deleteById(id);
     }
 

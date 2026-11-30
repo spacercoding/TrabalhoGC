@@ -930,7 +930,10 @@ async function deletarConta() {
   const response = await apiFetch(`/api/usuarios/${usuarioLogado.id}`, {
     method: "DELETE",
   });
-  if (!response.ok) return showNotification("Erro ao excluir conta", "error");
+  if (!response.ok) {
+    const erro = await response.json().catch(() => ({}));
+    return showNotification(erro.erro || "Erro ao excluir conta", "error");
+  }
 
   handleLogout();
 }

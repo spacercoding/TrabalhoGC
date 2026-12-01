@@ -1,8 +1,5 @@
 package com.trabalhogc.rest;
 
-import io.micrometer.core.instrument.MeterRegistry;
-import org.springframework.beans.factory.annotation.Autowired;
-
 import com.trabalhogc.controllers.ContaBancariaControl;
 import com.trabalhogc.model.ContaBancaria;
 import com.trabalhogc.reps.ContaBancariaRepository;
@@ -28,9 +25,6 @@ import java.util.UUID;
 public class ContaBancariaRestController {
 
     private final ContaBancariaControl contaControl;
-
-    @Autowired(required = false)
-    private MeterRegistry meterRegistry;
     private final ContaBancariaRepository contaRepository;
 
     public ContaBancariaRestController(ContaBancariaControl contaControl, ContaBancariaRepository contaRepository) {
@@ -133,9 +127,6 @@ public class ContaBancariaRestController {
     public ResponseEntity<?> bloquear(@PathVariable UUID id) {
         try {
             boolean bloqueada = contaControl.bloquearContaPorFraude(id);
-            if (bloqueada && meterRegistry != null) {
-                meterRegistry.counter("contas_bloqueadas_total").increment();
-            }
             return ResponseEntity.ok(Map.of("sucesso", bloqueada));
             // if (!bloqueada) {
             //     return ResponseEntity.badRequest().body(Map.of("erro", "Funcionalidade pendente de implementação pelo colega (Bloquear Conta por Fraude).", "sucesso", false));

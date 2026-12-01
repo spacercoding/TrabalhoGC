@@ -1,5 +1,7 @@
 package com.trabalhogc.rest;
 
+import io.micrometer.core.instrument.MeterRegistry;
+
 import com.trabalhogc.controllers.PixControl;
 import com.trabalhogc.controllers.HistoricoAtividadeControl;
 import com.trabalhogc.model.ChavePix;
@@ -37,6 +39,9 @@ public class PixRestController {
     private final ChavePixRepository chaveRepository;
     private final HistoricoAtividadeControl historicoControl;
 
+    @Autowired(required = false)
+    private MeterRegistry meterRegistry;
+
     @Autowired
     public PixRestController(PixControl pixControl, ContaBancariaRepository contaRepository,
             ChavePixRepository chaveRepository, HistoricoAtividadeControl historicoControl) {
@@ -66,6 +71,9 @@ public class PixRestController {
 
             TipoChavePix tipo = TipoChavePix.valueOf(tipoStr.toUpperCase().trim());
             ChavePix chave = pixControl.associarChave(valor, tipo, contaId);
+            if (meterRegistry != null) {
+                meterRegistry.counter("chaves_pix_cadastradas_total").increment();
+            }
             return ResponseEntity.ok(chave);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
@@ -139,6 +147,9 @@ public class PixRestController {
 
             TransacaoPix transacao = pixControl.agendarTransferencia(
                     origem, chaveDestino, valor, dataAgendamento, latitude, longitude, cidade, estado);
+            if (meterRegistry != null) {
+                meterRegistry.counter("pix_agendados_total").increment();
+            }
             registrarAtividade(origem.getUsuarioId(), "PIX_AGENDADO",
                     String.format(java.util.Locale.forLanguageTag("pt-BR"),
                             "Pix de R$ %.2f agendado para %s.", valor, dataAgendamento));
@@ -219,6 +230,9 @@ public class PixRestController {
             String motivo = payload != null ? payload.get("motivo") : null;
             boolean sucesso = pixControl.estornarTransacaoPix(id, motivo, usuarioSolicitanteId);
             if (sucesso) {
+                if (meterRegistry != null) {
+                    meterRegistry.counter("pix_estornados_total").increment();
+                }
                 return ResponseEntity.ok(Map.of("sucesso", true, "mensagem", "Transação estornada com sucesso. Saldo restituído."));
             } else {
                 return ResponseEntity.badRequest().body(Map.of("sucesso", false, "erro", "Não foi possível estornar a transação."));

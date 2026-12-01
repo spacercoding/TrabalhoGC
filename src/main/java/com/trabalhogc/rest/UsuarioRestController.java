@@ -1,5 +1,7 @@
 package com.trabalhogc.rest;
 
+import io.micrometer.core.instrument.MeterRegistry;
+
 import com.trabalhogc.controllers.UsuarioControl;
 import com.trabalhogc.controllers.HistoricoAtividadeControl;
 import com.trabalhogc.model.Usuario;
@@ -30,6 +32,9 @@ public class UsuarioRestController {
     private final UsuarioControl usuarioControl;
     private final UsuarioRepository usuarioRepository;
     private final HistoricoAtividadeControl historicoControl;
+
+    @Autowired(required = false)
+    private MeterRegistry meterRegistry;
 
     @Autowired
     public UsuarioRestController(UsuarioControl usuarioControl, UsuarioRepository usuarioRepository,
@@ -68,6 +73,9 @@ public class UsuarioRestController {
             String senha = payload.get("senha");
 
             Usuario novo = usuarioControl.cadastrarUsuario(nome, documento, email, telefone, senha);
+            if (meterRegistry != null) {
+                meterRegistry.counter("usuarios_cadastrados_total").increment();
+            }
             registrarAtividade(novo.getId(), "CADASTRO", "Cadastro de usuário realizado.");
             return ResponseEntity.ok(novo);
         } catch (Exception e) {
